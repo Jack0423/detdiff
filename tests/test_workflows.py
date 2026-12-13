@@ -41,7 +41,8 @@ def test_third_party_actions_pinned_to_full_sha(name: str) -> None:
 
 def test_release_runs_only_on_version_tags() -> None:
     wf = _load("release.yml")
-    assert wf["on"] == {"push": {"tags": ["v*"]}}
+    assert wf["on"]["push"] == {"tags": ["v*"]}
+    assert set(wf["on"]) == {"push", "workflow_dispatch"}
     assert wf["permissions"] == {"contents": "read"}
 
 
@@ -61,3 +62,9 @@ def test_release_uses_trusted_publishing_without_tokens() -> None:
 def test_release_tag_check_reads_real_version() -> None:
     init = (ROOT / "src" / "visiondiff" / "__init__.py").read_text(encoding="utf-8")
     assert re.search(r'__version__ = "([^"]+)"', init)
+
+
+def test_publish_is_opt_in_via_repository_variable() -> None:
+    publish = _load("release.yml")["jobs"]["publish"]
+    assert "vars.PYPI_PUBLISH == 'true'" in publish["if"]
+    assert "refs/tags/v" in publish["if"]

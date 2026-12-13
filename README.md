@@ -3,7 +3,10 @@
 **Git diff for computer vision models.** Compare two versions of an object detector on the same images and see
 exactly which **images, objects and classes got worse** — then fail CI when it is too much.
 
-![VisionDiff report: mAP improved while one class regressed](docs/assets/report-summary.jpg)
+[![CI](https://github.com/Jack0423/visiondiff/actions/workflows/ci.yml/badge.svg)](https://github.com/Jack0423/visiondiff/actions/workflows/ci.yml)
+**[Live demo report](https://jack0423.github.io/visiondiff/)** (synthetic data, opens in your browser)
+
+![VisionDiff report: mAP improved while one class regressed](https://raw.githubusercontent.com/Jack0423/visiondiff/main/docs/assets/report-summary.jpg)
 
 Retraining, fine-tuning, INT8/FP16 quantization, ONNX/TensorRT export or a new architecture can raise mAP while
 quietly breaking one class or small objects. A single aggregate number will not show you that. VisionDiff will:
@@ -24,7 +27,7 @@ from a fixed seed to illustrate a quantization-style regression; no real model i
 
 Every regressed image is one click away, with baseline and candidate side by side:
 
-![Per-image diff: lost objects and new false positives highlighted](docs/assets/report-images.jpg)
+![Per-image diff: lost objects and new false positives highlighted](https://raw.githubusercontent.com/Jack0423/visiondiff/main/docs/assets/report-images.jpg)
 
 <sub>Screenshots of the real report produced by `visiondiff demo` (synthetic data).</sub>
 
@@ -45,7 +48,7 @@ Every regressed image is one click away, with baseline and candidate side by sid
 ## Quick start (under a minute)
 
 ```bash
-pip install visiondiff          # until the first PyPI release: clone this repo and run `pip install .`
+pip install "visiondiff @ git+https://github.com/Jack0423/visiondiff@v0.1.0"   # PyPI release coming soon
 visiondiff demo                 # writes ./visiondiff_demo/report.html
 ```
 
@@ -115,6 +118,13 @@ VisionDiff to answer "what did this model change break?" in seconds and in CI.
 - FP typing follows TIDE-like heuristics; it describes overlap, not the cause of an error.
 - Size buckets are operating-point counts (recall, FPs), not COCO AP_S/M/L. GT objects use the annotation's `area`
   field (box area when absent), detections their box area; buckets are half-open so each object counts once.
+
+## How this project is built
+
+VisionDiff is developed and maintained with heavy AI assistance (Claude Code as primary developer, OpenAI Codex as
+independent reviewer), under human ownership. Every change runs the full test suite and CI on Linux, macOS and
+Windows; metric code is checked against pycocotools. Review notes are public in [docs/REVIEWS.md](docs/REVIEWS.md).
+Bug reports from real use are the most valuable contribution.
 
 ## Contributing
 

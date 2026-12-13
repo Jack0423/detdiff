@@ -1,11 +1,12 @@
 # Builds and publishes to PyPI via Trusted Publishing (OIDC; no tokens stored anywhere).
-# Runs only when a `v*` tag is pushed, and only after the full CI matrix passes on that exact commit.
+# Runs when a `v*` tag is pushed (or manually for a tag), and only after the full CI matrix passes on that commit.
 # Owner setup (B2, docs/RELEASE_CHECKLIST.md): register this repo + workflow + `pypi` environment as a PyPI trusted
 # publisher; restrict the `pypi` environment to `v*` tags with a required reviewer; add a tag ruleset protecting `v*`.
 name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch: # re-run for an existing tag (choose the tag as the ref) once PyPI publishing is configured
 permissions:
   contents: read
 jobs:
@@ -30,6 +31,9 @@ jobs:
         with: { name: dist, path: dist/ }
   publish:
     needs: build
+    # Skipped until the owner sets repository variable PYPI_PUBLISH=true (after configuring the PyPI trusted
+    # publisher), so a tag never triggers a publish that is bound to fail.
+    if: vars.PYPI_PUBLISH == 'true' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
