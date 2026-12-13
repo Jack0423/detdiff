@@ -5,7 +5,7 @@
   bar). `make check` green (94 tests). Repo: https://github.com/Jack0423/detdiff (public).
 - **CI**: GitHub Actions green on ubuntu/macOS/windows × py3.9–3.13. Live demo: https://jack0423.github.io/detdiff/
 - **Reviews**: T8, REL-1/2 (0.1.0); A2-1 (case-study challenge); PR1 ×3 (no P0/P1, merged); REL020 ×3 → paused.
-- **Blocked on owner**: B3 launch posts written by the owner (Show HN / Reddit rules).
+- **Owner**: nothing blocking. Optional B3 (own-words launch posts) is never a dependency (A2). PyPI approvals only.
 - **Releases**: docs/RELEASE_CHECKLIST.md "Release procedure"; agent tags, owner approves the `pypi` deployment.
 - **Process now public**: major changes go branch → PR → Codex review → green CI → merge.
 - **Automation**: `visiondiff-autopilot` daily 10:03 (task id keeps the old name); shares `.agent/lock`.
