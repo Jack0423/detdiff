@@ -3,11 +3,12 @@
 Highest-priority rules: [docs/DIRECTIVE.md](docs/DIRECTIVE.md). Never relax budget (NT$0 extra),
 safety, review, licensing or truthfulness constraints. Goal: 1,000 organic GitHub stars via real value.
 
-## Resume procedure (every session)
+## Resume procedure (every Claude work session; Codex in reviewer mode only reads)
 1. Read this file, then `STATE.md` and `TASKS.md`.
 2. `git status && git log --oneline -10` — Git + test results are the source of truth.
 3. Pick the highest-value unblocked task in `TASKS.md`; execute it (do not re-plan or re-research).
-4. Loop: implement smallest change → `make check` → fix → update docs → commit → update `STATE.md`/`TASKS.md`.
+4. Loop: smallest change → `make check` → fix → update docs, `STATE.md`, `TASKS.md` → one commit containing all of it.
+5. Work awaiting review lives on a branch named in `STATE.md`; `main` must stay green.
 
 ## Roles
 - **Claude Code**: lead, primary developer, sole scheduler of automation.
@@ -18,7 +19,9 @@ safety, review, licensing or truthfulness constraints. Goal: 1,000 organic GitHu
 market research, positioning/pivots, MVP spec + architecture, core algorithms, major features/refactors,
 security/licensing checks, before any release, hard blockers, growth reviews. Max 3 review rounds per milestone.
 Severity: P0 security/data-loss/core-broken · P1 wrong results/release blocker · P2 general · P3 nice-to-have.
-No release with open P0/P1. Record every review in `docs/REVIEWS.md`, disagreements in `docs/DECISIONS.md`.
+No release with open P0/P1.
+Round 3 is the last round: if a P0/P1 still needs a fix after it, the feature/release is paused (moved to a branch,
+logged in `docs/DECISIONS.md`) and other work continues — the cap is never bypassed and checks are never weakened. Record every review in `docs/REVIEWS.md`, disagreements in `docs/DECISIONS.md`.
 
 How to call Codex (read-only):
 ```
