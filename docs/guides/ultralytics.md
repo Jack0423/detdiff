@@ -2,7 +2,7 @@
 
 > **Verified** on 2026-12-13 with ultralytics 8.4.236, the official `yolo11n.pt` (release v8.4.0, sha256
 > `0ebbc80d…44ee1`), onnx 1.23.2, onnxruntime 1.32.0, torch 2.11.0, CPU (macOS arm64), on 500 COCO val2017 images.
-> Every command below was run as shown. Ultralytics (AGPL-3.0) is used only as an external tool; detdiff never
+> Every command below was run as shown (local run; Ultralytics outputs are not committed). Ultralytics (AGPL-3.0) is used only as an external tool; detdiff never
 > imports it. Tip: `yolo settings sync=False` turns off Ultralytics' usage analytics.
 
 ## Option A: your dataset has COCO JSON annotations (recommended)
@@ -14,10 +14,10 @@
    ```
    Each run writes `runs/detect/<name>/predictions.json`. Keep `conf` low so AP is meaningful; detdiff applies its
    own operating threshold (`--conf`, default 0.25). **Use the same `batch`/`rect` for both** — see "Pitfall 2".
-2. **Fix the category ids** (see "Pitfall 1"), then compare:
+2. Compare (if detdiff warns that category ids may be misaligned, fix them first — see "Pitfall 1"):
    ```bash
    detdiff compare --gt instances_val.json \
-     --baseline baseline_fixed.json --candidate candidate_fixed.json \
+     --baseline runs/detect/baseline/predictions.json --candidate runs/detect/candidate/predictions.json \
      --images path/to/val/images --report report.html --max-class-recall-drop 0.05
    ```
 
@@ -30,23 +30,28 @@ gave mAP 6.2% instead of 38.6%, and detdiff 0.1 only warned about 9 unknown ids.
 predictions (`batch=1 rect=False`, detdiff defaults IoU 0.5 / score 0.25) only 49% of 2,042 class-agnostic matches
 carry the GT box's id, 95% would if the ids were 1-based class indices, so it warns and points here.
 
-Ultralytics writes 1-based indices; other exporters may write 0-based ones (detdiff's warning says which reading fits).
-If your data YAML lists classes in the same order as the GT categories sorted by id (true when the YOLO labels
-were converted from that COCO file), remap like this:
+**Only remap when needed.** When Ultralytics recognises the dataset as COCO it already writes COCO ids — remapping
+those again corrupts them. Remap only if detdiff warns that the ids may be misaligned (or the "category ids not in
+ground truth" warning appears). Map by class **name**, using the class list the model was trained with (`names:` in
+the data YAML used for validation, which must match the checkpoint's class order) and the GT category names:
 ```python
 import json
+import yaml  # pip install pyyaml
+
 gt = json.load(open("instances_val.json"))
-coco_ids = [c["id"] for c in sorted(gt["categories"], key=lambda c: c["id"])]
+gt_id = {c["name"]: c["id"] for c in gt["categories"]}
+names = yaml.safe_load(open("your_data.yaml"))["names"]  # {0: "person", 1: "bicycle", ...} or a list
+names = dict(enumerate(names)) if isinstance(names, list) else names
 for src, dst in [("runs/detect/baseline/predictions.json", "baseline_fixed.json"),
                  ("runs/detect/candidate/predictions.json", "candidate_fixed.json")]:
     preds = json.load(open(src))
-    for p in preds:
-        p["category_id"] = coco_ids[p["category_id"] - 1]  # 1-based indices; use [p["category_id"]] for 0-based
+    for p in preds:  # Ultralytics writes class index + 1 for custom datasets
+        p["category_id"] = gt_id[names[p["category_id"] - 1]]
     json.dump(preds, open(dst, "w"))
 ```
-Otherwise map by class *name* (`names:` in the YAML ↔ `categories[].name`). Check: after remapping, detdiff's mAP
-should be close to what `yolo val` printed (ours: 38.6% vs 37.9% from Ultralytics' own evaluator, which differs slightly
-from COCO's) and the "category ids not in ground truth" warning should be gone. Image ids: if your file stems are
+Then compare `baseline_fixed.json` and `candidate_fixed.json`. Check: the misalignment warning is gone and detdiff's
+mAP is close to what `yolo val` printed (ours, with the commands above: 38.8% vs 38.1% from Ultralytics' own evaluator, which differs slightly
+from COCO's). If an exporter writes 0-based indices, use `names[p["category_id"]]`. Image ids: if your file stems are
 not numeric, map `file_name` → GT image id the same way.
 
 ## Pitfall 2: ".pt and ONNX give different results" — check the preprocessing first
@@ -57,9 +62,10 @@ forces exported formats to batch 1 and `rect=False`, i.e. 640×640 letterbox —
 | Comparison | mAP@50:95 | Objects lost / gained | Images changed |
 |---|---|---|---|
 | `.pt` default vs `.onnx` | 38.6% → 38.8% | 92 / 102 | 198 of 500 |
-| `.pt` with `batch=1 rect=False` vs `.onnx` | 38.8% → 38.8% | **0 / 0** | **0 of 500** (all 2,858 detections stable without GT) |
+| `.pt` with `batch=1 rect=False` vs `.onnx` | 38.8% → 38.8% | **0 / 0** | **0 of 500** (all 2,858 operating-point detections stable without GT) |
 
-The FP32 ONNX export itself changed nothing; the differences came from letterbox/rect preprocessing. Aggregate mAP
+The FP32 ONNX export changed no decision at the operating point (378 of the 2,858 detections differ only by float
+rounding: ≤ 0.002 px, score < 0.0001); the differences came from letterbox/rect preprocessing. Aggregate mAP
 hid this either way (+0.2 pp) — the per-object diff is what tells the two situations apart. Same story in
 [ultralytics#26269](https://github.com/ultralytics/ultralytics/issues/26269). Details:
 [case study](../case-studies/yolo11n-pytorch-vs-onnx.md).

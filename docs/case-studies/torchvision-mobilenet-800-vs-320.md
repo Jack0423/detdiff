@@ -1,8 +1,9 @@
 # Case study: what does a 3× faster, lower-resolution detector actually lose?
 
 **Faster R-CNN MobileNetV3 at 800 px vs the 320 px low-latency variant, compared object by object with detdiff on
-500 COCO val2017 images.** All numbers below come from one real run; the predictions are committed and a test
-(`tests/test_case_study.py`) re-checks every quoted number on every CI run.
+500 COCO val2017 images.** All numbers below come from one real run. The predictions are committed and `tests/test_case_study.py` re-checks
+the quoted accuracy numbers (metrics, size and class tables, threshold sensitivity, AP parity with pycocotools) on
+every CI run; latency comes from the recorded run metadata and the bootstrap intervals from `analyze.py`.
 
 ## The deployment question
 You ship torchvision's `fasterrcnn_mobilenet_v3_large_fpn` and want lower latency. torchvision also offers

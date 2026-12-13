@@ -12,7 +12,7 @@
   computable). All existing keys, class rows, metrics and gate results are unchanged; `warnings` may contain the new
   message. Strict parsers that reject unknown keys need updating.
 - Docs: real-model case study (torchvision Faster R-CNN MobileNetV3 800 px vs 320 px, 500 COCO val2017 images),
-  with a reproducible script, committed predictions and a CI test that re-checks every quoted number.
+  with a reproducible script, committed predictions and a CI test that re-checks the quoted accuracy numbers.
 - Docs: Ultralytics guide verified end to end (id remapping, preprocessing pitfall) + YOLO11n PyTorch-vs-ONNX case study.
 - Packaging: project URLs and keywords on PyPI.
 

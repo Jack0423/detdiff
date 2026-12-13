@@ -6,10 +6,10 @@ exactly which **images, objects and classes got worse** — then fail CI when it
 [![PyPI](https://img.shields.io/pypi/v/detdiff)](https://pypi.org/project/detdiff/)
 [![Python](https://img.shields.io/pypi/pyversions/detdiff)](https://pypi.org/project/detdiff/)
 [![CI](https://github.com/Jack0423/detdiff/actions/workflows/ci.yml/badge.svg)](https://github.com/Jack0423/detdiff/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/Jack0423/detdiff/blob/main/LICENSE)
 **[Live demo report](https://jack0423.github.io/detdiff/)** (synthetic data, opens in your browser) ·
-**[Real-model case study](docs/case-studies/torchvision-mobilenet-800-vs-320.md)**: a 3× faster torchvision detector on
-500 COCO images keeps large objects but loses 305 of 1,524 small ones — numbers re-checked in CI.
+**[Real-model case study](https://github.com/Jack0423/detdiff/blob/main/docs/case-studies/torchvision-mobilenet-800-vs-320.md)**: a 3× faster torchvision detector on
+500 COCO images keeps large objects but loses 305 of 1,524 small ones — accuracy numbers re-checked in CI.
 
 ![detdiff report: mAP improved while one class regressed](https://raw.githubusercontent.com/Jack0423/detdiff/main/docs/assets/report-summary.jpg)
 
@@ -91,9 +91,9 @@ images, gates) for a PR comment or `$GITHUB_STEP_SUMMARY`; class and file names 
 - Export your predictions with a **low score floor** (e.g. 0.001) so AP is meaningful; the operating point for
   precision / recall / F1 and the diff is set separately with `--conf` (default 0.25).
 
-Using Ultralytics YOLO? The [verified guide](docs/guides/ultralytics.md) covers `save_json`, the category-id pitfall that
+Using Ultralytics YOLO? The [verified guide](https://github.com/Jack0423/detdiff/blob/main/docs/guides/ultralytics.md) covers `save_json`, the category-id pitfall that
 silently breaks the numbers, and why `.pt` vs ONNX "differences" are often preprocessing
-([case study](docs/case-studies/yolo11n-pytorch-vs-onnx.md)).
+([case study](https://github.com/Jack0423/detdiff/blob/main/docs/case-studies/yolo11n-pytorch-vs-onnx.md)).
 
 ### No ground truth?
 
@@ -106,7 +106,7 @@ COCO-style and deterministic, per image and class: detections sorted by score (s
 (100) kept, each matched greedily to the unmatched ground truth with the highest IoU ≥ `--iou` (0.5). Crowd
 regions (`iscrowd=1`) are never counted as misses, and detections inside them are ignored. False positives of
 the two models are paired one-to-one by IoU to decide which are new. Full rules:
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+[docs/ARCHITECTURE.md](https://github.com/Jack0423/detdiff/blob/main/docs/ARCHITECTURE.md).
 
 ## How it compares
 
@@ -139,12 +139,12 @@ detdiff to answer "what did this model change break?" quickly and in CI.
 
 detdiff is developed and maintained with heavy AI assistance (Claude Code as primary developer, OpenAI Codex as
 independent reviewer), under human ownership. Every change runs the full test suite and CI on Linux, macOS and
-Windows; metric code is checked against pycocotools. Review notes are public in [docs/REVIEWS.md](docs/REVIEWS.md).
+Windows; metric code is checked against pycocotools. Review notes are public in [docs/REVIEWS.md](https://github.com/Jack0423/detdiff/blob/main/docs/REVIEWS.md).
 Bug reports from real use are the most valuable contribution.
 
 ## Contributing
 
 **Tried it?** [Tell us what you compared and what was missing](https://github.com/Jack0423/detdiff/issues/new?template=feedback.yml)
 — this decides what gets built next (YOLO txt input is the leading candidate). Issues and PRs are welcome — see
-[CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
-License: [MIT](LICENSE).
+[CONTRIBUTING.md](https://github.com/Jack0423/detdiff/blob/main/CONTRIBUTING.md). Security reports: [SECURITY.md](https://github.com/Jack0423/detdiff/blob/main/SECURITY.md).
+License: [MIT](https://github.com/Jack0423/detdiff/blob/main/LICENSE).
