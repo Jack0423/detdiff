@@ -39,6 +39,8 @@ def _run(data: Path, conf: float) -> dict:
             str(conf),
             "--json",
             str(out),
+            "--report",
+            "",
         ]
     )
     assert code == 0
