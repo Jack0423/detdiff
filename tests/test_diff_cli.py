@@ -535,7 +535,7 @@ def test_safe_stream_replaces_only_unencodable_chars():
     from detdiff.cli import _SafeStream
 
     buf = io.BytesIO()
-    w = io.TextIOWrapper(buf, encoding="cp1252", errors="strict")
+    w = io.TextIOWrapper(buf, encoding="cp1252", errors="strict", newline="\n")
     _SafeStream(w).write("é ≥ ☃\n")
     w.flush()
     assert buf.getvalue().decode("cp1252") == "é >= ?\n"
