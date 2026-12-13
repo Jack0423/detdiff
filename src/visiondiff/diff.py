@@ -1,0 +1,358 @@
+"""Compare a baseline and a candidate model on the same dataset."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass
+from typing import Any
+
+from . import __version__
+from .io import Box, Dataset
+from .matching import IOU_THRS_COCO, Match, average_precision, group, iou, match_image, plain_iou
+
+LOC_MIN_IOU = 0.1  # TIDE's background threshold: same-class overlap in [0.1, thr) counts as localization error
+
+
+@dataclass
+class Settings:
+    iou: float = 0.5
+    conf: float = 0.25
+    max_dets: int = 100
+
+
+def _ratio(a: int, b: int) -> float | None:
+    return a / b if b else None
+
+
+def _f1(p: float | None, r: float | None) -> float | None:
+    if p is None or r is None:
+        return None
+    return 2 * p * r / (p + r) if (p + r) > 0 else 0.0
+
+
+def _delta(a: float | None, b: float | None) -> float | None:
+    return None if a is None or b is None else b - a
+
+
+def _mean(xs: list[float | None]) -> float | None:
+    vals = [x for x in xs if x is not None]
+    return sum(vals) / len(vals) if vals else None
+
+
+def _pair_greedy(a: list[Box], b: list[Box], thr: float) -> tuple[list[tuple[Box, Box, float]], list[Box], list[Box]]:
+    """One-to-one pairing by descending IoU (>= thr). Deterministic tie-break on source order."""
+    cands = []
+    for i, x in enumerate(a):
+        for j, y in enumerate(b):
+            o = plain_iou(x, y)
+            if o >= thr:
+                cands.append((-o, i, j))
+    cands.sort()
+    ua, ub = set(), set()
+    pairs = []
+    for neg, i, j in cands:
+        if i in ua or j in ub:
+            continue
+        ua.add(i)
+        ub.add(j)
+        pairs.append((a[i], b[j], -neg))
+    return pairs, [x for i, x in enumerate(a) if i not in ua], [y for j, y in enumerate(b) if j not in ub]
+
+
+def _box_json(b: Box, **extra: Any) -> dict[str, Any]:
+    d: dict[str, Any] = {"cls": b.category_id, "bbox": b.as_list(), "score": round(b.score, 4)}
+    d.update(extra)
+    return d
+
+
+def _fp_type(d: Box, gts_img: list[Box], matched_gt_uids: set[int], thr: float) -> str:
+    """Classify a false positive (duplicate > class confusion > localization > background)."""
+    same = [g for g in gts_img if not g.iscrowd and g.category_id == d.category_id]
+    other = [g for g in gts_img if not g.iscrowd and g.category_id != d.category_id]
+    if any(g.uid in matched_gt_uids and iou(d, g) >= thr for g in same):
+        return "duplicate"
+    if any(iou(d, g) >= thr for g in other):
+        return "class_confusion"
+    if any(iou(d, g) >= LOC_MIN_IOU for g in same):
+        return "localization"
+    return "background"
+
+
+def _run_model(ds: Dataset, preds: list[Box], s: Settings) -> dict[str, Any]:
+    kept = [p for p in preds if p.score >= s.conf]
+    gt_g, dt_g = group(ds.annotations), group(kept)
+    matches: list[Match] = []
+    for key in set(gt_g) | set(dt_g):
+        matches.extend(match_image(gt_g.get(key, []), dt_g.get(key, []), s.iou, s.max_dets))
+    gt_hit = {m.gt.uid: m for m in matches if m.kind == "tp" and m.gt is not None}
+    gts_by_img: dict[Any, list[Box]] = defaultdict(list)
+    for g in ds.annotations:
+        gts_by_img[g.image_id].append(g)
+    fps = []
+    for m in matches:
+        if m.kind == "fp":
+            fps.append((m.det, _fp_type(m.det, gts_by_img[m.det.image_id], set(gt_hit), s.iou)))
+    return {"gt_hit": gt_hit, "fps": fps, "kept": kept, "ignored": sum(m.kind == "ignored" for m in matches)}
+
+
+def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Settings | None = None) -> dict[str, Any]:
+    s = settings or Settings()
+    if not ds.has_gt:
+        return compare_without_gt(ds, baseline, candidate, s)
+    base, cand = _run_model(ds, baseline, s), _run_model(ds, candidate, s)
+    regular = [g for g in ds.annotations if not g.iscrowd]
+
+    cats = list(ds.categories)
+    extra_cats = sorted({p.category_id for p in baseline + candidate} - set(cats), key=lambda v: (type(v).__name__, v))
+    per_img: dict[Any, dict[str, Any]] = {
+        i: {
+            "id": i,
+            "file_name": meta["file_name"],
+            "width": meta["width"],
+            "height": meta["height"],
+            "lost_tp": 0,
+            "gained_tp": 0,
+            "new_fp": 0,
+            "removed_fp": 0,
+            "base": {"tp": 0, "fp": 0, "fn": 0},
+            "cand": {"tp": 0, "fp": 0, "fn": 0},
+            "objects": [],
+            "base_fp": [],
+            "cand_fp": [],
+        }
+        for i, meta in ds.images.items()
+    }
+    per_cls: dict[Any, dict[str, Any]] = {
+        c: {
+            "gt": 0,
+            "base_tp": 0,
+            "cand_tp": 0,
+            "base_fp": 0,
+            "cand_fp": 0,
+            "fixed": 0,
+            "regressed": 0,
+            "new_fp": 0,
+            "removed_fp": 0,
+        }
+        for c in cats + extra_cats
+    }
+
+    for g in regular:
+        b, c = base["gt_hit"].get(g.uid), cand["gt_hit"].get(g.uid)
+        status = {
+            (True, True): "both_hit",
+            (False, True): "fixed",
+            (True, False): "regressed",
+            (False, False): "both_miss",
+        }[(b is not None, c is not None)]
+        im, pc = per_img[g.image_id], per_cls[g.category_id]
+        pc["gt"] += 1
+        for tag, m in (("base", b), ("cand", c)):
+            im[tag]["tp" if m else "fn"] += 1
+            pc[f"{tag}_tp"] += bool(m)
+        if status == "fixed":
+            im["gained_tp"] += 1
+            pc["fixed"] += 1
+        elif status == "regressed":
+            im["lost_tp"] += 1
+            pc["regressed"] += 1
+        obj = {"cls": g.category_id, "bbox": g.as_list(), "status": status}
+        if b:
+            obj["base"] = _box_json(b.det, iou=round(b.iou, 4))
+        if c:
+            obj["cand"] = _box_json(c.det, iou=round(c.iou, 4))
+        if b and c:
+            obj["iou_delta"] = round(c.iou - b.iou, 4)
+        im["objects"].append(obj)
+
+    for tag, res in (("base", base), ("cand", cand)):
+        for d, _kind in res["fps"]:
+            per_img[d.image_id][tag]["fp"] += 1
+            per_cls[d.category_id][f"{tag}_fp"] += 1
+
+    # FP diff: one-to-one pairing per (image, class); unpaired candidate FPs are new, unpaired baseline FPs removed.
+    bfp: dict[tuple[Any, Any], list[tuple[Box, str]]] = defaultdict(list)
+    cfp: dict[tuple[Any, Any], list[tuple[Box, str]]] = defaultdict(list)
+    for d, k in base["fps"]:
+        bfp[(d.image_id, d.category_id)].append((d, k))
+    for d, k in cand["fps"]:
+        cfp[(d.image_id, d.category_id)].append((d, k))
+    for key in set(bfp) | set(cfp):
+        bl, cl = bfp.get(key, []), cfp.get(key, [])
+        kinds = {id(d): k for d, k in bl + cl}
+        pairs, only_b, only_c = _pair_greedy([d for d, _ in bl], [d for d, _ in cl], s.iou)
+        im = per_img[key[0]]
+        for d in only_b:
+            im["base_fp"].append(_box_json(d, type=kinds[id(d)], change="removed"))
+            im["removed_fp"] += 1
+            per_cls[key[1]]["removed_fp"] += 1
+        for d in only_c:
+            im["cand_fp"].append(_box_json(d, type=kinds[id(d)], change="new"))
+            im["new_fp"] += 1
+            per_cls[key[1]]["new_fp"] += 1
+        for x, y, _ in pairs:
+            im["base_fp"].append(_box_json(x, type=kinds[id(x)], change="persisting"))
+            im["cand_fp"].append(_box_json(y, type=kinds[id(y)], change="persisting"))
+
+    # AP is independent of --conf: it uses all detections, like COCOeval.
+    img_ids = list(ds.images)
+    ap_b = average_precision(ds.annotations, baseline, cats, img_ids, IOU_THRS_COCO, s.max_dets)
+    ap_c = average_precision(ds.annotations, candidate, cats, img_ids, IOU_THRS_COCO, s.max_dets)
+
+    classes = []
+    for c, pc in per_cls.items():
+        row = {"id": c, "name": ds.categories.get(c, f"{c} (not in GT)"), "in_gt": c in ds.categories, **pc}
+        for tag in ("base", "cand"):
+            p = _ratio(pc[f"{tag}_tp"], pc[f"{tag}_tp"] + pc[f"{tag}_fp"])
+            r = _ratio(pc[f"{tag}_tp"], pc["gt"])
+            row[f"{tag}_precision"], row[f"{tag}_recall"], row[f"{tag}_f1"] = p, r, _f1(p, r)
+            aps = (ap_b if tag == "base" else ap_c).get(c)
+            row[f"{tag}_ap50"] = aps[0] if aps else None
+            row[f"{tag}_ap"] = _mean(aps) if aps and aps[0] is not None else None
+        for m in ("precision", "recall", "f1", "ap50", "ap"):
+            row[f"delta_{m}"] = _delta(row[f"base_{m}"], row[f"cand_{m}"])
+        classes.append(row)
+
+    overall: dict[str, Any] = {"gt": len(regular)}
+    for tag in ("base", "cand"):
+        tp = sum(r[f"{tag}_tp"] for r in classes)
+        fp = sum(r[f"{tag}_fp"] for r in classes)
+        p, r = _ratio(tp, tp + fp), _ratio(tp, len(regular))
+        overall.update(
+            {
+                f"{tag}_tp": tp,
+                f"{tag}_fp": fp,
+                f"{tag}_fn": len(regular) - tp,
+                f"{tag}_precision": p,
+                f"{tag}_recall": r,
+                f"{tag}_f1": _f1(p, r),
+                f"{tag}_ap50": _mean([x[f"{tag}_ap50"] for x in classes if x["in_gt"]]),
+                f"{tag}_ap": _mean([x[f"{tag}_ap"] for x in classes if x["in_gt"]]),
+            }
+        )
+    for m in ("precision", "recall", "f1", "ap50", "ap"):
+        overall[f"delta_{m}"] = _delta(overall[f"base_{m}"], overall[f"cand_{m}"])
+    for k in ("fixed", "regressed", "new_fp", "removed_fp"):
+        overall[k] = sum(r[k] for r in classes)
+
+    images = []
+    for im in per_img.values():
+        im["severity"] = im["lost_tp"] + im["new_fp"]
+        im["net"] = im["gained_tp"] + im["removed_fp"] - im["lost_tp"] - im["new_fp"]
+        images.append(im)
+    images.sort(key=lambda r: (-r["severity"], r["net"], str(r["id"])))
+    overall["regressed_images"] = sum(1 for r in images if r["severity"] > 0)
+    overall["improved_images"] = sum(1 for r in images if r["gained_tp"] + r["removed_fp"] > 0)
+
+    warnings = []
+    if extra_cats:
+        warnings.append(
+            f"Predictions use category ids not in ground truth: {extra_cats}. They count as false "
+            "positives at the operating point and are excluded from AP (as in COCOeval)."
+        )
+    if base["ignored"] or cand["ignored"]:
+        warnings.append("Some detections matched crowd regions and were ignored (neither TP nor FP).")
+    return {
+        "tool": "visiondiff",
+        "version": __version__,
+        "mode": "ground_truth",
+        "settings": {"iou": s.iou, "conf": s.conf, "max_dets": s.max_dets},
+        "counts": {
+            "images": len(ds.images),
+            "classes": len(ds.categories),
+            "base_detections": len(baseline),
+            "cand_detections": len(candidate),
+            "base_kept": len(base["kept"]),
+            "cand_kept": len(cand["kept"]),
+        },
+        "overall": overall,
+        "classes": classes,
+        "images": images,
+        "warnings": warnings,
+    }
+
+
+def compare_without_gt(ds: Dataset, baseline: list[Box], candidate: list[Box], s: Settings) -> dict[str, Any]:
+    """Behaviour diff when no ground truth exists. Says nothing about accuracy."""
+    b_g = group(p for p in baseline if p.score >= s.conf)
+    c_g = group(p for p in candidate if p.score >= s.conf)
+    per_img: dict[Any, dict[str, Any]] = {
+        i: {
+            "id": i,
+            "file_name": m["file_name"],
+            "width": m["width"],
+            "height": m["height"],
+            "stable": 0,
+            "disappeared": 0,
+            "appeared": 0,
+            "class_changed": 0,
+            "objects": [],
+        }
+        for i, m in ds.images.items()
+    }
+    per_cls: dict[Any, dict[str, int]] = defaultdict(
+        lambda: {"base": 0, "cand": 0, "stable": 0, "disappeared": 0, "appeared": 0, "class_changed_from": 0}
+    )
+    score_deltas: list[float] = []
+    iou_vals: list[float] = []
+    for img in ds.images:
+        left_b: list[Box] = []
+        left_c: list[Box] = []
+        for cat in ds.categories:
+            bl, cl = b_g.get((img, cat), []), c_g.get((img, cat), [])
+            per_cls[cat]["base"] += len(bl)
+            per_cls[cat]["cand"] += len(cl)
+            pairs, ub, uc = _pair_greedy(bl, cl, s.iou)
+            for x, y, o in pairs:
+                per_img[img]["stable"] += 1
+                per_cls[cat]["stable"] += 1
+                score_deltas.append(y.score - x.score)
+                iou_vals.append(o)
+                per_img[img]["objects"].append(
+                    {"status": "stable", "base": _box_json(x), "cand": _box_json(y), "iou": round(o, 4)}
+                )
+            left_b += ub
+            left_c += uc
+        pairs, ub, uc = _pair_greedy(left_b, left_c, s.iou)
+        for x, y, o in pairs:
+            per_img[img]["class_changed"] += 1
+            per_cls[x.category_id]["class_changed_from"] += 1
+            per_img[img]["objects"].append(
+                {"status": "class_changed", "base": _box_json(x), "cand": _box_json(y), "iou": round(o, 4)}
+            )
+        for x in ub:
+            per_img[img]["disappeared"] += 1
+            per_cls[x.category_id]["disappeared"] += 1
+            per_img[img]["objects"].append({"status": "disappeared", "base": _box_json(x)})
+        for y in uc:
+            per_img[img]["appeared"] += 1
+            per_cls[y.category_id]["appeared"] += 1
+            per_img[img]["objects"].append({"status": "appeared", "cand": _box_json(y)})
+    images = list(per_img.values())
+    for im in images:
+        im["severity"] = im["disappeared"] + im["appeared"] + im["class_changed"]
+    images.sort(key=lambda r: (-r["severity"], str(r["id"])))
+    classes = [{"id": c, "name": ds.categories.get(c, str(c)), **v} for c, v in per_cls.items()]
+    overall = {k: sum(im[k] for im in images) for k in ("stable", "disappeared", "appeared", "class_changed")}
+    overall["changed_images"] = sum(1 for im in images if im["severity"] > 0)
+    overall["mean_score_delta"] = _mean(list(score_deltas))
+    overall["mean_matched_iou"] = _mean(list(iou_vals))
+    return {
+        "tool": "visiondiff",
+        "version": __version__,
+        "mode": "behaviour",
+        "settings": {"iou": s.iou, "conf": s.conf, "max_dets": None},
+        "counts": {
+            "images": len(ds.images),
+            "classes": len(ds.categories),
+            "base_detections": len(baseline),
+            "cand_detections": len(candidate),
+        },
+        "overall": overall,
+        "classes": classes,
+        "images": images,
+        "warnings": [
+            "No ground truth given: this report shows behaviour differences between the two models, "
+            "not accuracy. Images where neither model produced a detection are not listed."
+        ],
+    }

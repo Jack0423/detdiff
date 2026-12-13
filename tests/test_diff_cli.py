@@ -1,0 +1,227 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from visiondiff.cli import main
+from visiondiff.diff import Settings, compare
+from visiondiff.io import Box, Dataset, InputError, dataset_from_predictions, load_ground_truth, load_predictions
+from visiondiff.policy import Gates, evaluate
+from visiondiff.report import image_href, render
+
+
+def ds_with(gts, cats=(1, 2), imgs=(1, 2)):
+    ds = Dataset()
+    for i in imgs:
+        ds.images[i] = {"file_name": f"{i}.jpg", "width": 100, "height": 100}
+    for c in cats:
+        ds.categories[c] = f"c{c}"
+    ds.annotations = gts
+    return ds
+
+
+def G(img, cls, x, y, w=10, h=10, uid=0, crowd=False):
+    return Box(img, cls, x, y, w, h, 1.0, crowd, uid)
+
+
+def P(img, cls, x, y, score=0.9, w=10, h=10, uid=0):
+    return Box(img, cls, x, y, w, h, score, False, uid)
+
+
+def statuses(r):
+    return sorted(o["status"] for im in r["images"] for o in im["objects"])
+
+
+def test_gt_status_transitions():
+    gts = [G(1, 1, 0, 0, uid=0), G(1, 1, 50, 50, uid=1), G(2, 2, 0, 0, uid=2), G(2, 2, 50, 50, uid=3)]
+    base = [P(1, 1, 0, 0), P(1, 1, 50, 50), P(2, 2, 0, 0)]  # hits 0,1,2
+    cand = [P(1, 1, 0, 0), P(2, 2, 0, 0), P(2, 2, 50, 50)]  # hits 0,2,3
+    r = compare(ds_with(gts), base, cand)
+    assert statuses(r) == ["both_hit", "both_hit", "fixed", "regressed"]
+    o = r["overall"]
+    assert (o["regressed"], o["fixed"]) == (1, 1)
+    assert o["base_recall"] == o["cand_recall"] == 0.75
+    assert o["delta_recall"] == 0
+    img1 = next(i for i in r["images"] if i["id"] == 1)
+    assert img1["lost_tp"] == 1 and img1["severity"] == 1
+    assert r["images"][0]["severity"] >= r["images"][-1]["severity"]
+
+
+def test_conf_threshold_drops_low_scores_but_ap_uses_all():
+    gts = [G(1, 1, 0, 0)]
+    r = compare(ds_with(gts, cats=(1,), imgs=(1,)), [P(1, 1, 0, 0, 0.9)], [P(1, 1, 0, 0, 0.1)], Settings(conf=0.25))
+    o = r["overall"]
+    assert o["base_recall"] == 1.0 and o["cand_recall"] == 0.0
+    assert o["cand_precision"] is None  # no detections kept
+    assert o["base_ap50"] == pytest.approx(1.0) and o["cand_ap50"] == pytest.approx(1.0)
+
+
+def test_fp_pairing_is_one_to_one():
+    # baseline has one FP; candidate has two identical FPs at the same place → one persisting, one new
+    gts = [G(1, 1, 0, 0)]
+    base = [P(1, 1, 0, 0), P(1, 1, 60, 60, uid=1)]
+    cand = [P(1, 1, 0, 0), P(1, 1, 60, 60, uid=1), P(1, 1, 60, 60, uid=2)]
+    r = compare(ds_with(gts, cats=(1,), imgs=(1,)), base, cand)
+    im = r["images"][0]
+    assert (im["new_fp"], im["removed_fp"]) == (1, 0)
+    assert sorted(f["change"] for f in im["cand_fp"]) == ["new", "persisting"]
+
+
+def test_fp_types():
+    gts = [G(1, 1, 0, 0, uid=0), G(1, 2, 50, 50, uid=1)]
+    cand = [
+        P(1, 1, 0, 0, 0.9),  # TP
+        P(1, 1, 0, 0, 0.8, uid=1),  # duplicate of matched GT
+        P(1, 1, 50, 50, 0.7, uid=2),  # wrong class over GT of class 2
+        P(1, 1, 6, 0, 0.6, uid=3),  # same-class IoU 0.25 with GT 0 → localization
+        P(1, 1, 90, 0, 0.5, uid=4, w=5, h=5),  # background
+    ]
+    r = compare(ds_with(gts, imgs=(1,)), [], cand)
+    types = sorted(f["type"] for f in r["images"][0]["cand_fp"])
+    assert types == ["background", "class_confusion", "duplicate", "localization"]
+
+
+def test_unknown_category_counts_as_fp_and_warns():
+    gts = [G(1, 1, 0, 0)]
+    r = compare(ds_with(gts, cats=(1,), imgs=(1,)), [P(1, 1, 0, 0)], [P(1, 1, 0, 0), P(1, 99, 50, 50, uid=1)])
+    assert r["overall"]["cand_fp"] == 1
+    assert any("not in ground truth" in w for w in r["warnings"])
+    assert any(c["id"] == 99 and not c["in_gt"] for c in r["classes"])
+
+
+def test_empty_everything():
+    r = compare(ds_with([], cats=(1,), imgs=(1,)), [], [])
+    assert r["overall"]["base_recall"] is None and r["overall"]["cand_ap"] is None
+    assert r["overall"]["regressed_images"] == 0
+
+
+def test_no_gt_behaviour_diff():
+    base = [P(1, 1, 0, 0, 0.8), P(1, 1, 50, 50, 0.8, uid=1), P(1, 2, 80, 80, 0.8, uid=2)]
+    cand = [P(1, 1, 0, 0, 0.9), P(1, 2, 50, 50, 0.7, uid=1), P(1, 1, 20, 80, 0.7, uid=2)]
+    ds = dataset_from_predictions(base, cand)
+    r = compare(ds, base, cand)
+    assert r["mode"] == "behaviour"
+    o = r["overall"]
+    assert (o["stable"], o["class_changed"], o["disappeared"], o["appeared"]) == (1, 1, 1, 1)
+    assert o["mean_score_delta"] == pytest.approx(0.1)
+    with pytest.raises(InputError):
+        evaluate(r, Gates(max_recall_drop=0.1))
+
+
+def test_gates_strict_boundary():
+    gts = [G(1, 1, 0, 0, uid=0), G(1, 1, 50, 50, uid=1)]
+    r = compare(ds_with(gts, cats=(1,), imgs=(1,)), [P(1, 1, 0, 0), P(1, 1, 50, 50, uid=1)], [P(1, 1, 0, 0)])
+    res = evaluate(r, Gates(max_recall_drop=0.5, max_class_recall_drop=0.49, max_regressed_images=0))
+    by = {g["name"]: g for g in res}
+    assert by["max_recall_drop"]["passed"]  # drop 0.5 is not > 0.5
+    assert not by["max_class_recall_drop"]["passed"]
+    assert not by["max_regressed_images"]["passed"]
+
+
+# ---------- I/O validation ----------
+
+
+def write(tmp_path, name, obj):
+    p = tmp_path / name
+    p.write_text(obj if isinstance(obj, str) else json.dumps(obj))
+    return p
+
+
+GT = {
+    "images": [{"id": 1, "file_name": "a.jpg", "width": 100, "height": 100}],
+    "annotations": [{"id": 1, "image_id": 1, "category_id": 1, "bbox": [0, 0, 10, 10], "iscrowd": 0}],
+    "categories": [{"id": 1, "name": "cat"}],
+}
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "not json",
+        [],
+        {"images": []},
+        {**GT, "annotations": [{"image_id": 2, "category_id": 1, "bbox": [0, 0, 1, 1]}]},
+        {**GT, "annotations": [{"image_id": 1, "category_id": 1, "bbox": [0, 0, -1, 1]}]},
+        {**GT, "annotations": [{"image_id": 1, "category_id": 7, "bbox": [0, 0, 1, 1]}]},
+        {**GT, "annotations": [{"image_id": 1, "category_id": 1, "bbox": [0, 0, 1]}]},
+        {**GT, "images": GT["images"] * 2},
+    ],
+)
+def test_invalid_gt(tmp_path, bad):
+    with pytest.raises(InputError):
+        load_ground_truth(write(tmp_path, "gt.json", bad))
+
+
+def test_invalid_predictions(tmp_path):
+    ds = load_ground_truth(write(tmp_path, "gt.json", GT))
+    for bad in (
+        {"x": 1},
+        [{"image_id": 5, "category_id": 1, "bbox": [0, 0, 1, 1], "score": 1}],
+        [{"image_id": 1, "category_id": 1, "bbox": [0, 0, 1, 1], "score": "high"}],
+        '[{"image_id": 1, "category_id": 1, "bbox": [0, 0, 1, 1], "score": NaN}]',
+    ):
+        with pytest.raises(InputError):
+            load_predictions(write(tmp_path, "p.json", bad), ds, "baseline")
+    with pytest.raises(InputError):
+        load_predictions(tmp_path / "missing.json", ds, "baseline")
+
+
+# ---------- CLI ----------
+
+
+def test_cli_exit_codes(tmp_path, capsys):
+    gt = write(tmp_path, "gt.json", GT)
+    good = write(tmp_path, "good.json", [{"image_id": 1, "category_id": 1, "bbox": [0, 0, 10, 10], "score": 0.9}])
+    empty = write(tmp_path, "empty.json", [])
+    rep, js = tmp_path / "r.html", tmp_path / "r.json"
+    base_args = ["compare", "--gt", str(gt), "-b", str(good), "--report", str(rep), "--json", str(js)]
+    assert main(base_args + ["-c", str(good), "--max-recall-drop", "0"]) == 0
+    assert main(base_args + ["-c", str(empty), "--max-recall-drop", "0.5"]) == 1
+    assert json.loads(js.read_text())["passed"] is False
+    assert rep.read_text().startswith("<!DOCTYPE html>")
+    assert main(["compare", "-b", str(good), "-c", str(empty), "--max-recall-drop", "0.1"]) == 2
+    assert main(base_args + ["-c", str(tmp_path / "nope.json")]) == 2
+    assert main(["compare", "--iou", "2", "-b", "x", "-c", "y"]) == 2
+    assert main(base_args + ["-c", str(empty), "--max-precision-drop", "0.1"]) == 2  # precision unavailable
+    capsys.readouterr()
+
+
+def test_cli_no_gt_runs(tmp_path, capsys):
+    a = write(tmp_path, "a.json", [{"image_id": "x", "category_id": 1, "bbox": [0, 0, 10, 10], "score": 0.9}])
+    b = write(tmp_path, "b.json", [])
+    assert main(["compare", "-b", str(a), "-c", str(b), "--report", ""]) == 0
+    assert "behaviour diff" in capsys.readouterr().out
+
+
+def test_demo_end_to_end(tmp_path, capsys):
+    assert main(["demo", "--out", str(tmp_path / "d")]) == 0
+    out = capsys.readouterr().out
+    assert "[FAIL] max_class_recall_drop" in out
+    res = json.loads((tmp_path / "d" / "result.json").read_text())
+    assert res["overall"]["delta_ap"] > 0  # the demo's point: mAP improves...
+    assert min(c["delta_recall"] for c in res["classes"]) < -0.1  # ...while a class regresses
+    html = (tmp_path / "d" / "report.html").read_text()
+    assert "images/scene_001.svg" in html
+
+
+# ---------- report safety ----------
+
+
+def test_report_escapes_user_text():
+    ds = ds_with([G(1, 1, 0, 0)], cats=(1,), imgs=(1,))
+    ds.categories[1] = "</script><script>alert(1)</script>"
+    ds.images[1]["file_name"] = "<img src=x onerror=alert(1)>.jpg"
+    r = compare(ds, [], [])
+    html = render(r, Path("report.html"), title="<b>t</b>")
+    data = html.split('<script id="vd-data" type="application/json">')[1].split("</script>")[0]
+    assert "<" not in data and ">" not in data
+    assert "alert(1)" in data  # present, but only as escaped JSON
+
+
+def test_image_href_cannot_escape_dir(tmp_path):
+    imgs = tmp_path / "imgs"
+    imgs.mkdir()
+    rep = tmp_path / "out" / "r.html"
+    assert image_href(rep, imgs, "../secret.png") is None
+    assert image_href(rep, imgs, "a b#c.jpg") == "../imgs/a%20b%23c.jpg"
+    assert image_href(rep, imgs, "javascript:alert(1)") == "../imgs/javascript%3Aalert%281%29"

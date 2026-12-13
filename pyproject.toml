@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "visiondiff"
+dynamic = ["version"]
+description = "Git diff for computer vision models: find exactly which images, objects and classes regressed between two detector versions."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "VisionDiff contributors" }]
+keywords = ["computer-vision", "object-detection", "model-evaluation", "regression-testing", "coco", "mlops", "quantization", "ci"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering :: Image Recognition",
+  "Topic :: Software Development :: Testing",
+]
+dependencies = []
+
+[project.scripts]
+visiondiff = "visiondiff.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "visiondiff.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+strict_optional = true
+warn_unused_ignores = true
+files = ["src/visiondiff"]
+
+[tool.coverage.run]
+source = ["visiondiff"]
