@@ -108,3 +108,11 @@ Also found by CI before review: CLI crash on Windows cp1252 consoles (fixed e9ef
 | 4 | P1 | First-by-id sampling, no uncertainty | Seeded random 500 images, frozen manifest; per-class support; paired bootstrap CIs; threshold sensitivity |
 | 5 | P2 | Growth metrics limits (14-day traffic, PyPI mirrors); drop 200-visitor rule | Adopted in GROWTH.md |
 | 6 | P2 | Search Console / page analytics to measure indexing | Not adopted: needs owner Google account or third-party tracking; use GitHub referrers instead |
+
+## PR1 — 2026-12-13 — Category-id alignment check + support-aware class ranking (new feature batch, 3 rounds)
+| Round | Findings | Resolution |
+|---|---|---|
+| 1 | P1 index-reading hint could misdiagnose real class confusion; P2 thresholds/one-to-one/crowd/duplicates, cost bound, hidden rare drops, JSON contract, tests | Index readings only for index-like ids; symptom wording; one-to-one class-agnostic matching; halving rule; no tie hints; counters + cap; named low-support drops; CHANGELOG contract; adversarial tests |
+| 2 | P1 hint with no improvement (100% → 100%); P1 `--iou 0` disjoint pairs counted; P2 Markdown hint, 0-based guide note | `best > agree`; IoU > 0 as at the operating point; fixed |
+| 3 (final) | **No P0/P1.** P2 diagnostic cap per image vs metrics per (image, class); P2 sparse GT ids incl. 0 | Fixed after round 3 with tests (not re-reviewed by Codex; P2 only). Round-1 P1 regression test caught one intermediate mistake |
+Real-data check: unfixed Ultralytics ids → 49% agreement, 95% as 1-based indices → warning; remapped ids → no warning.

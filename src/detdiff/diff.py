@@ -8,7 +8,7 @@ from typing import Any
 
 from . import __version__
 from .io import Box, Dataset
-from .matching import IOU_THRS_COCO, Match, average_precision, group, match_image, op_iou, plain_iou
+from .matching import IOU_THRS_COCO, Match, average_precision, group, match_image, op_iou, plain_iou, sort_dets
 
 LOC_MIN_IOU = 0.1  # TIDE's background threshold: same-class overlap in [0.1, thr) counts as localization error
 # COCO size buckets (pixels^2). COCO's ranges share their endpoints; here they partition: [0, 32^2), [32^2, 96^2), rest.
@@ -160,6 +160,130 @@ def _run_model(ds: Dataset, preds: list[Box], s: Settings) -> dict[str, Any]:
     hit_uids = set(gt_hit)
     fps = [(m.det, _fp_type(m.det, gts_by_img[m.det.image_id], hit_uids, s.iou)) for m in matches if m.kind == "fp"]
     return {"gt_hit": gt_hit, "fps": fps, "kept": kept, "ignored": sum(m.kind == "ignored" for m in matches)}
+
+
+MIN_RANK_GT = 10  # default minimum GT objects for a class to appear in "largest per-class recall drops"
+
+
+def ranked_class_drops(
+    result: dict[str, Any], min_gt: int, limit: int = 5
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Classes with a recall drop, worst first, among classes with >= ``min_gt`` GT objects.
+
+    Returns the ranked rows and the classes with a drop that were left out for having fewer GT objects (too noisy
+    to rank, but still named so a rare regression is not hidden; they stay in full in the JSON and HTML report).
+    """
+    drops = sorted(
+        (c for c in result["classes"] if c["delta_recall"] is not None and c["delta_recall"] < 0),
+        key=lambda c: (c["delta_recall"], str(c["name"])),
+    )
+    return [c for c in drops if c["gt"] >= min_gt][:limit], [c for c in drops if c["gt"] < min_gt]
+
+
+MIN_ALIGNMENT_EVIDENCE = 30  # one-to-one matched pairs needed before judging category-id alignment
+ALIGNMENT_WARN_BELOW = 0.5
+
+
+def category_agreement(ds: Dataset, preds: list[Box], s: Settings) -> dict[str, Any]:
+    """Class-agnostic sanity check of category ids (a symptom detector, not proof).
+
+    Per image, the operating-point detections (score >= conf, top ``max_dets`` per image and category) are matched one-to-one to
+    regular GT boxes, class-agnostically, greedily by IoU (IoU > 0 and >= the operating IoU). ``agreement`` is the share of
+    matched pairs whose category ids are equal. The same pairs are also scored as if the predicted ids were 0- or
+    1-based indices into the GT category ids sorted ascending; those readings are only computed when the predicted
+    ids are structurally index-like (all ints in range, and the reading is not the identity mapping).
+    """
+    gts_by_img: dict[Any, list[Box]] = {}
+    for g in ds.annotations:
+        if not g.iscrowd:
+            gts_by_img.setdefault(g.image_id, []).append(g)
+    dets_by_img: dict[Any, list[Box]] = {}
+    # Same detection set as the operating point: score >= conf, top max_dets per (image, category).
+    for (img, _cat), group_dets in group(d for d in preds if d.score >= s.conf).items():
+        dets_by_img.setdefault(img, []).extend(sort_dets(group_dets, s.max_dets))
+    sorted_ids = sorted(ds.categories, key=lambda v: (type(v).__name__, v))
+    k = len(sorted_ids)
+    pred_ids = {d.category_id for ds_ in dets_by_img.values() for d in ds_}
+    int_ids = all(isinstance(v, int) and not isinstance(v, bool) for v in pred_ids)
+    readings: dict[str, int] = {}
+    if int_ids and pred_ids:
+        if sorted_ids != list(range(1, k + 1)) and min(pred_ids) >= 1 and max(pred_ids) <= k:
+            readings["1_based_index"] = 1
+        # 0-based only with an index-like signature: id 0 is predicted and the GT ids are not already 0..K-1.
+        if 0 in pred_ids and sorted_ids != list(range(k)) and min(pred_ids) >= 0 and max(pred_ids) <= k - 1:
+            readings["0_based_index"] = 0
+    n = same = 0
+    alt = dict.fromkeys(readings, 0)
+    for img, dets in dets_by_img.items():
+        gts = gts_by_img.get(img)
+        if not gts:
+            continue
+        dets = sort_dets(dets, None)
+        cand = sorted(
+            (
+                (o, i, j)
+                for i, d in enumerate(dets)
+                for j, g in enumerate(gts)
+                if (o := plain_iou(d, g)) > 0 and o >= s.iou - 1e-12  # same overlap rule as the operating point
+            ),
+            key=lambda t: (-t[0], t[1], t[2]),
+        )
+        used_d: set[int] = set()
+        used_g: set[int] = set()
+        for _, i, j in cand:
+            if i in used_d or j in used_g:
+                continue
+            used_d.add(i)
+            used_g.add(j)
+            p, g = dets[i].category_id, gts[j].category_id
+            n += 1
+            same += p == g
+            for name, off in readings.items():
+                alt[name] += sorted_ids[p - off] == g
+    rate = (lambda x: x / n) if n else (lambda x: None)
+    out: dict[str, Any] = {"matched_pairs": n, "agreement": rate(same)}
+    for name in ("1_based_index", "0_based_index"):
+        out[f"agreement_if_{name}"] = rate(alt[name]) if name in readings else None
+    return out
+
+
+def _alignment_warning(label: str, a: dict[str, Any]) -> str | None:
+    """Warn on low agreement, or when an index reading of the ids clearly explains the disagreement."""
+    if a["matched_pairs"] < MIN_ALIGNMENT_EVIDENCE or a["agreement"] is None:
+        return None
+    agree = a["agreement"]
+    alts = {
+        desc: v
+        for desc, v in (("1-based", a["agreement_if_1_based_index"]), ("0-based", a["agreement_if_0_based_index"]))
+        if v is not None
+    }
+    hint = None
+    if alts:
+        best = max(alts.values())
+        winners = [d for d, v in alts.items() if v == best]
+        # The index reading must be good in absolute terms and at least halve the disagreement; ties give no hint.
+        if (
+            len(winners) == 1
+            and best > agree + 1e-9
+            and best >= ALIGNMENT_WARN_BELOW
+            and (1 - best) <= 0.5 * (1 - agree) + 1e-9
+        ):
+            hint = (winners[0], best)
+    if agree >= ALIGNMENT_WARN_BELOW and hint is None:
+        return None
+    msg = (
+        f"Category ids of the {label} may be misaligned with the ground truth: only {agree:.0%} of its "
+        f"{a['matched_pairs']} detections matched class-agnostically to a GT box carry that box's category id "
+        "(expected for misaligned ids, or for a model that confuses classes heavily)."
+    )
+    if hint:
+        msg += (
+            f" Reading the ids as {hint[0]} class indices into the GT category ids sorted ascending would give "
+            f"{hint[1]:.0%}. If your exporter writes class indices (Ultralytics does for custom datasets) and its class "
+            "order matches, remap the ids before comparing: "
+            "https://github.com/Jack0423/detdiff/blob/main/docs/guides/ultralytics.md"
+        )
+    return msg
 
 
 def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Settings | None = None) -> dict[str, Any]:
@@ -329,7 +453,8 @@ def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Se
     overall["regressed_images"] = sum(1 for r in images if r["severity"] > 0)
     overall["improved_images"] = sum(1 for r in images if r["gained_tp"] + r["removed_fp"] > 0)
 
-    warnings = []
+    alignment = {"baseline": category_agreement(ds, baseline, s), "candidate": category_agreement(ds, candidate, s)}
+    warnings = [w for w in (_alignment_warning(k, v) for k, v in alignment.items()) if w]
     if extra_cats:
         warnings.append(
             f"Predictions use category ids not in ground truth: {extra_cats}. They count as false "
@@ -356,6 +481,7 @@ def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Se
         "sizes": _size_rows(total_sizes),
         "classes": classes,
         "images": images,
+        "diagnostics": {"category_agreement": alignment},
         "warnings": warnings,
     }
 

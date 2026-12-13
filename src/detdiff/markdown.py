@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from .diff import MIN_RANK_GT, ranked_class_drops
+
 # Escaped text never starts a line, so line-start syntax (#, -, +, 1.) needs no escaping.
 _SPECIAL = set("\\`*_{}[]()|<>~&")
 
@@ -35,7 +37,9 @@ def _row(*cells: Any) -> str:
     return "| " + " | ".join(str(c) for c in cells) + " |"
 
 
-def render_markdown(result: dict[str, Any], top: int = 10, title: str = "detdiff report") -> str:
+def render_markdown(
+    result: dict[str, Any], top: int = 10, title: str = "detdiff report", min_gt: int = MIN_RANK_GT
+) -> str:
     r, o = result, result["overall"]
     gates = r.get("gates") or []
     failed = [g for g in gates if not g["passed"]]
@@ -87,13 +91,10 @@ def render_markdown(result: dict[str, Any], top: int = 10, title: str = "detdiff
                     )
                 )
             lines.append("")
-        worst = sorted(
-            (c for c in r["classes"] if c["delta_recall"] is not None and c["delta_recall"] < 0),
-            key=lambda c: (c["delta_recall"], str(c["name"])),
-        )[:5]
+        worst, skipped = ranked_class_drops(r, min_gt)
         if worst:
             lines += [
-                "**Largest per-class recall drops**",
+                f"**Largest per-class recall drops** (classes with ≥ {min_gt} GT objects)",
                 "",
                 _row("Class", "GT", "Recall Δ", "Lost", "Gained", "New FP"),
             ]
@@ -103,6 +104,13 @@ def render_markdown(result: dict[str, Any], top: int = 10, title: str = "detdiff
                     _row(esc(c["name"]), c["gt"], _pp(c["delta_recall"]), c["regressed"], c["fixed"], c["new_fp"])
                 )
             lines.append("")
+        if skipped:
+            names = ", ".join(f"{esc(c['name'])} ({_pp(c['delta_recall'])}, GT {c['gt']})" for c in skipped[:3])
+            more = f" and {len(skipped) - 3} more" if len(skipped) > 3 else ""
+            lines += [
+                f"Also dropped, fewer than {min_gt} GT objects (noisy): {names}{more} (`--min-class-gt 0` ranks all).",
+                "",
+            ]
         imgs = [i for i in r["images"] if i["severity"] > 0][:top]
         if imgs:
             lines += [

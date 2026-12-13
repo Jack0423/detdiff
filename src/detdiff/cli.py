@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__, report
-from .diff import Settings, compare
+from .diff import MIN_RANK_GT, Settings, compare, ranked_class_drops
 from .io import InputError, dataset_from_predictions, load_ground_truth, load_predictions
 from .markdown import render_markdown
 from .policy import Gates, evaluate
@@ -59,6 +59,13 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--images", help="image directory; boxes are drawn over images referenced by file_name")
     c.add_argument("--title", default="detdiff report", help="report title")
     c.add_argument("--top", type=_nonneg_int, default=10, help="regressed images to print (default 10)")
+    c.add_argument(
+        "--min-class-gt",
+        type=_nonneg_int,
+        default=MIN_RANK_GT,
+        help=f"only rank classes with at least this many GT objects in the terminal/Markdown summary (default "
+        f"{MIN_RANK_GT}); JSON, HTML and gates always include every class",
+    )
     g = c.add_argument_group("regression gates (absolute drops on a 0-1 scale; fail when drop > limit)")
     g.add_argument("--max-recall-drop", type=_unit)
     g.add_argument("--max-precision-drop", type=_unit)
@@ -79,7 +86,9 @@ def _d(v: float | None) -> str:
     return "   n/a" if v is None else f"{100 * v:+6.1f}"
 
 
-def _print_summary(r: dict[str, Any], gates: list[dict[str, Any]], top: int, out: Any) -> None:
+def _print_summary(
+    r: dict[str, Any], gates: list[dict[str, Any]], top: int, out: Any, min_gt: int = MIN_RANK_GT
+) -> None:
     o = r["overall"]
     w = out.write
     if r["mode"] == "ground_truth":
@@ -100,14 +109,22 @@ def _print_summary(r: dict[str, Any], gates: list[dict[str, Any]], top: int, out
             f"\nobjects lost {o['regressed']} · gained {o['fixed']} · new FP {o['new_fp']} · removed FP "
             f"{o['removed_fp']} · images regressed {o['regressed_images']}/{r['counts']['images']}\n"
         )
-        worst = sorted((c for c in r["classes"] if c["delta_recall"] is not None), key=lambda c: c["delta_recall"])[:5]
-        if worst and worst[0]["delta_recall"] < 0:
-            w("\nlargest per-class recall drops:\n")
+        worst, skipped = ranked_class_drops(r, min_gt)
+        if worst or skipped:
+            w(f"\nlargest per-class recall drops (classes with >= {min_gt} GT objects):\n")
             for c in worst:
-                if c["delta_recall"] < 0:
-                    w(
-                        f"  {str(c['name'])[:30]:<30}{_d(c['delta_recall'])} pp  (lost {c['regressed']}, gained {c['fixed']})\n"
-                    )
+                w(
+                    f"  {str(c['name'])[:30]:<30}{_d(c['delta_recall'])} pp  "
+                    f"(GT {c['gt']}, lost {c['regressed']}, gained {c['fixed']})\n"
+                )
+            if skipped:
+                names = ", ".join(
+                    f"{str(c['name'])[:30]} ({_d(c['delta_recall']).strip()} pp, GT {c['gt']})" for c in skipped[:3]
+                )
+                more = f" and {len(skipped) - 3} more" if len(skipped) > 3 else ""
+                w(
+                    f"  also dropped, fewer than {min_gt} GT objects (noisy): {names}{more}; --min-class-gt 0 ranks all\n"
+                )
         imgs = [i for i in r["images"] if i["severity"] > 0][:top]
         if imgs:
             w("\nmost regressed images:\n")
@@ -149,14 +166,14 @@ def run_compare(a: argparse.Namespace) -> int:
     gates = evaluate(result, gates_cfg)
     result["gates"] = gates
     result["passed"] = all(g["passed"] for g in gates)
-    _print_summary(result, gates, a.top, sys.stdout)
+    _print_summary(result, gates, a.top, sys.stdout, a.min_class_gt)
     if a.json_out:
         Path(a.json_out).parent.mkdir(parents=True, exist_ok=True)
         Path(a.json_out).write_text(json.dumps(result, indent=1, default=str, allow_nan=False), encoding="utf-8")
         print(f"\njson:   {a.json_out}")
     if a.markdown_out:
         Path(a.markdown_out).parent.mkdir(parents=True, exist_ok=True)
-        Path(a.markdown_out).write_text(render_markdown(result, a.top, a.title), encoding="utf-8")
+        Path(a.markdown_out).write_text(render_markdown(result, a.top, a.title, a.min_class_gt), encoding="utf-8")
         print(f"markdown: {a.markdown_out}")
     if a.report:
         p = report.write(result, a.report, a.images, gates, a.title)

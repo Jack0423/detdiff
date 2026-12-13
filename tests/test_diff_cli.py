@@ -437,7 +437,7 @@ def test_markdown_summary_content():
     cand = [P(1, 2, 50, 50), P(2, 1, 30, 30)]
     r = compare(ds, base, cand)
     r["gates"] = evaluate(r, Gates(max_class_recall_drop=0.1))
-    md = render_markdown(r, top=5, title="PR #1")
+    md = render_markdown(r, top=5, title="PR #1", min_gt=1)
     assert "**❌ Regression gate failed (1/1)**" in md
     assert "| Recall | 100.0% | 50.0% | -50.0 pp 🔻 |" in md
     assert "| small | 2 | -50.0 pp 🔻 | 1 | 0 | 1 | 0 |" in md
@@ -549,3 +549,124 @@ def test_safe_stream_replaces_only_unencodable_chars():
             return None
 
     assert _SafeStream(NoneSink()).write("≥") is None  # no int() coercion of a None return
+
+
+def _align(agree, one=None, zero=None, n=500):
+    return {
+        "matched_pairs": n,
+        "agreement": agree,
+        "agreement_if_1_based_index": one,
+        "agreement_if_0_based_index": zero,
+    }
+
+
+def test_alignment_warning_rules():
+    from detdiff.diff import _alignment_warning as warn
+
+    assert warn("baseline", _align(0.9)) is None  # healthy, no index reading possible
+    assert warn("baseline", _align(0.0, n=29)) is None  # too little evidence
+    w = warn("baseline", _align(0.3, one=0.35))  # low agreement, index reading does not explain it
+    assert w and "may be misaligned" in w and "class indices" not in w
+    w = warn("candidate", _align(0.6, one=0.9))  # dominant class hides a shift: disagreement drops 0.4 -> 0.1
+    assert w and "candidate may be misaligned" in w and "1-based class indices" in w
+    assert warn("baseline", _align(0.9, one=1.0)) is not None  # 90% -> 100% halves the disagreement
+    assert warn("baseline", _align(0.9, one=0.93)) is None  # small gain: no claim
+    w = warn("baseline", _align(0.2, one=0.8, zero=0.8))  # tie between readings: no hint
+    assert w and "class indices" not in w
+    w = warn("baseline", _align(0.4, one=0.7))  # exact halving 0.6 -> 0.3 (float-safe)
+    assert w and "1-based" in w
+
+
+def _gt_ds(cat_ids, objs):
+    """objs: list of (image_id, category_id, x) with 10x10 boxes; categories named c<id>."""
+    from detdiff.io import Box, Dataset
+
+    images = {i: {"file_name": f"{i}.jpg", "width": 100, "height": 100} for i, _, _ in objs}
+    anns = [Box(i, c, x, 0, 10, 10, uid=k) for k, (i, c, x) in enumerate(objs)]
+    return Dataset(images, {c: f"c{c}" for c in cat_ids}, anns, True)
+
+
+def test_alignment_real_confusion_with_contiguous_ids_gets_no_index_hint():
+    """Codex PR#1 P1: GT ids 1..K, model predicts class 1 for class-2 objects -> symptom warning, no remap advice."""
+    from detdiff.diff import Settings, category_agreement, compare
+    from detdiff.io import Box
+
+    ds = _gt_ds([1, 2, 3], [(i, 2, 0) for i in range(40)])
+    preds = [Box(i, 1, 0, 0, 10, 10, score=0.9) for i in range(40)]
+    a = category_agreement(ds, preds, Settings())
+    assert a["agreement"] == 0.0 and a["agreement_if_1_based_index"] is None and a["agreement_if_0_based_index"] is None
+    w = compare(ds, preds, preds)["warnings"][0]
+    assert "may be misaligned" in w and "class indices" not in w
+
+
+def test_alignment_string_ids_and_zero_based_and_crowd_and_duplicates():
+    from detdiff.diff import Settings, category_agreement
+    from detdiff.io import Box
+
+    # string ids: no index readings
+    ds = _gt_ds(["cat", "dog"], [(i, "cat", 0) for i in range(30)])
+    a = category_agreement(ds, [Box(i, "cat", 0, 0, 10, 10, score=0.9) for i in range(30)], Settings())
+    assert a["agreement"] == 1.0 and a["agreement_if_1_based_index"] is None
+    # 0-based indices vs ids 1..K: the 0-based reading is computed and explains everything
+    ds = _gt_ds([1, 2], [(i, 1 + i % 2, 0) for i in range(30)])
+    a = category_agreement(ds, [Box(i, i % 2, 0, 0, 10, 10, score=0.9) for i in range(30)], Settings())
+    assert a["agreement_if_0_based_index"] == 1.0 and a["agreement_if_1_based_index"] is None
+    # duplicates on one object count once (one-to-one), crowd GT never votes
+    ds = _gt_ds([1, 2], [(0, 1, 0)])
+    crowd = Box(0, 2, 50, 0, 10, 10, iscrowd=True, uid=1)
+    ds.annotations.append(crowd)
+    dups = [Box(0, 1, 0, 0, 10, 10, score=0.9 - k / 100) for k in range(40)] + [Box(0, 1, 50, 0, 10, 10, score=0.95)]
+    a = category_agreement(ds, dups, Settings())
+    assert a["matched_pairs"] == 1 and a["agreement"] == 1.0
+
+
+def test_markdown_names_low_support_drops_and_override():
+    from detdiff.diff import compare
+    from detdiff.io import Box
+    from detdiff.markdown import render_markdown
+
+    ds = _gt_ds([1, 2], [(i, 1, 0) for i in range(12)] + [(i, 2, 30) for i in range(3)])
+    base = [Box(g.image_id, g.category_id, g.x, g.y, g.w, g.h, score=0.9) for g in ds.annotations]
+    cand = base[:10] + base[12:13]  # class 1 loses 2 of 12, class 2 loses 2 of 3
+    r = compare(ds, base, cand)
+    md = render_markdown(r)
+    assert "| c1 | 12 |" in md and "| c2 | 3 |" not in md
+    assert "Also dropped, fewer than 10 GT objects (noisy): c2 (-66.7 pp" in md and "`--min-class-gt 0` ranks all" in md
+    md_all = render_markdown(r, min_gt=0)
+    assert "| c2 | 3 |" in md_all and "Also dropped" not in md_all
+
+
+def test_alignment_no_hint_without_improvement_and_no_disjoint_evidence():
+    """Codex PR#1 round 2: identical agreement must not suggest a remap; IoU 0 pairs are not evidence."""
+    from detdiff.diff import Settings, _alignment_warning, category_agreement, compare
+    from detdiff.io import Box
+
+    assert _alignment_warning("baseline", _align(1.0, one=1.0)) is None
+    ds = _gt_ds([1, 3], [(i, 1, 0) for i in range(30)])
+    preds = [Box(i, 1, 0, 0, 10, 10, score=0.9) for i in range(30)]
+    a = category_agreement(ds, preds, Settings())
+    assert a["agreement"] == 1.0 and a["agreement_if_1_based_index"] == 1.0
+    assert not compare(ds, preds, preds)["warnings"]
+    disjoint = [Box(i, 3, 80, 80, 10, 10, score=0.9) for i in range(30)]
+    a = category_agreement(ds, disjoint, Settings(iou=0.0))
+    assert a["matched_pairs"] == 0 and a["agreement"] is None
+    assert not any("misaligned" in w for w in compare(ds, disjoint, disjoint, Settings(iou=0.0))["warnings"])
+
+
+def test_alignment_uses_operating_point_detections_and_sparse_zero_ids():
+    """Codex PR#1 round 3 (P2): same max_dets rule as the metrics; 0-based reading with sparse GT ids incl. 0."""
+    from detdiff.diff import Settings, category_agreement
+    from detdiff.io import Box
+
+    ds = _gt_ds([1, 3, 4], [(i, 4, 0) for i in range(40)])
+    preds = [Box(i, 3, 0, 0, 10, 10, score=0.9) for i in range(40)] + [
+        Box(i, 1, 60, 60, 10, 10, score=0.99) for i in range(40)
+    ]
+    a = category_agreement(ds, preds, Settings(max_dets=1))  # per (image, class): both predictions are kept
+    assert a["matched_pairs"] == 40 and a["agreement"] == 0.0
+    ds = _gt_ds([0, 2, 3], [(i, 0, 0) for i in range(32)] + [(100 + i, 3, 0) for i in range(8)])
+    preds = [Box(i, 0, 0, 0, 10, 10, score=0.9) for i in range(32)] + [
+        Box(100 + i, 2, 0, 0, 10, 10, score=0.9) for i in range(8)
+    ]
+    a = category_agreement(ds, preds, Settings())
+    assert a["agreement"] == 0.8 and a["agreement_if_0_based_index"] == 1.0
