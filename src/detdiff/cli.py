@@ -118,7 +118,13 @@ def _print_summary(
                     f"(GT {c['gt']}, lost {c['regressed']}, gained {c['fixed']})\n"
                 )
             if skipped:
-                w(f"  ({skipped} class(es) with fewer GT objects also dropped; see the report or JSON)\n")
+                names = ", ".join(
+                    f"{str(c['name'])[:30]} ({_d(c['delta_recall']).strip()} pp, GT {c['gt']})" for c in skipped[:3]
+                )
+                more = f" and {len(skipped) - 3} more" if len(skipped) > 3 else ""
+                w(
+                    f"  also dropped, fewer than {min_gt} GT objects (noisy): {names}{more}; --min-class-gt 0 ranks all\n"
+                )
         imgs = [i for i in r["images"] if i["severity"] > 0][:top]
         if imgs:
             w("\nmost regressed images:\n")

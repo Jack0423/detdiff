@@ -34,3 +34,7 @@ Profile: remaining time is mostly 10-threshold AP rematching ×2 models and JSON
 revisit (e.g. reuse IoU matrices across thresholds) only if users report it.
 
 Linux/Windows: covered by `.github/workflows/ci.yml` matrix but **not yet run** (no GitHub remote yet).
+
+### Category-id check cost (0.2.0, 2026-12-13, M1)
+`category_agreement` on synthetic 5,000 images × 7 GT: 30k detections above `--conf` 0.3 s; 500k 3.9 s; 1M 4.1 s
+(capped at `max_dets` per image). Real 500-image COCO run: full compare 1.89 s (0.1.0) → 2.20 s (0.2.0).

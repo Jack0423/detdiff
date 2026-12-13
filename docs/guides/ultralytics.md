@@ -26,8 +26,9 @@ On a custom dataset (anything Ultralytics does not recognise as COCO itself), `p
 `category_id = class index + 1` (1…N, in the order of `names:` in your data YAML) and `image_id = int(file stem)`
 when the stem is numeric. COCO-style annotation files often use other ids (COCO's own are 1…90 with gaps).
 **Most ids still exist in both files, so nothing fails loudly — the numbers are just wrong.** In our run, unfixed ids
-gave mAP 6.2% instead of 38.6%, and detdiff 0.1 only warned about 9 unknown ids. **detdiff ≥ 0.2 detects this**: it
-warns that the ids look like 1-based class indices (49% agreement as given, 94% if read as indices) and points here.
+gave mAP 6.2% instead of 38.6%, and detdiff 0.1 only warned about 9 unknown ids. **detdiff ≥ 0.2 flags this**: on these
+predictions (`batch=1 rect=False`, detdiff defaults IoU 0.5 / score 0.25) only 49% of 2,042 class-agnostic matches
+carry the GT box's id, 95% would if the ids were 1-based class indices, so it warns and points here.
 
 If your data YAML lists classes in the same order as the GT categories sorted by id (true when the YOLO labels
 were converted from that COCO file), remap like this:

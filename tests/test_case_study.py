@@ -117,8 +117,9 @@ def _remap(data: Path, src: str, mapping) -> Path:  # type: ignore[no-untyped-de
 def test_aligned_ids_give_no_alignment_warning(data: Path) -> None:
     r = _run(data, 0.5)
     a = r["diagnostics"]["category_agreement"]["baseline"]
-    assert a["overlapping_detections"] > 1000 and a["agreement"] > 0.8
+    assert a["matched_pairs"] > 1000 and a["agreement"] > 0.8
     assert not any("misaligned" in w for w in r["warnings"])
+    assert a["agreement_if_1_based_index"] is None  # predicted COCO ids go up to 90 > 80 classes: not index-like
 
 
 def test_shifted_ids_are_detected(data: Path) -> None:
@@ -151,8 +152,8 @@ def test_shifted_ids_are_detected(data: Path) -> None:
     assert a["baseline"]["agreement"] < 0.5 and a["baseline"]["agreement_if_1_based_index"] > 0.8
     assert a["candidate"]["agreement"] > 0.8
     warn = r["warnings"][0]
-    assert "baseline look misaligned" in warn and "1-based class indices" in warn
-    assert not any("candidate look misaligned" in w for w in r["warnings"])
+    assert "baseline may be misaligned" in warn and "1-based class indices" in warn
+    assert not any("candidate may be misaligned" in w for w in r["warnings"])
 
 
 def test_class_ranking_skips_tiny_classes(data: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -176,5 +177,7 @@ def test_class_ranking_skips_tiny_classes(data: Path, capsys: pytest.CaptureFixt
     )
     out = capsys.readouterr().out
     ranked = out.split("largest per-class recall drops")[1].split("most regressed images")[0]
-    assert "toothbrush" not in ranked and "scissors" not in ranked  # 7 and 4 GT objects
-    assert "(GT " in ranked and "with fewer GT objects also dropped" in ranked
+    head, tail = ranked.split("also dropped, fewer than 10 GT objects")
+    assert "toothbrush" not in head and "scissors" not in head  # 7 and 4 GT objects: not ranked
+    assert "(GT " in head
+    assert "toothbrush" in tail and "--min-class-gt 0" in tail
