@@ -57,9 +57,12 @@ visiondiff compare \
   --baseline preds_fp32.json \
   --candidate preds_int8.json \
   --images path/to/images \
-  --report report.html --json result.json \
+  --report report.html --json result.json --markdown summary.md \
   --max-recall-drop 0.01 --max-class-recall-drop 0.05
 ```
+
+`--markdown` writes a short GitHub-flavoured summary (metrics, size buckets, worst classes, most regressed
+images, gates) for a PR comment or `$GITHUB_STEP_SUMMARY`; class and file names are escaped.
 
 | Exit code | Meaning |
 |---|---|

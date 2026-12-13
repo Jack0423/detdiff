@@ -415,3 +415,63 @@ def test_gt_area_field_is_kept_from_file(tmp_path):
     p.write_text(json.dumps(gt))
     (g,) = load_ground_truth(p).annotations
     assert g.size_area == 50 and g.area == 10000
+
+
+def test_markdown_escapes_user_text():
+    from visiondiff.markdown import esc
+
+    assert esc("a|b") == "a\\|b"
+    assert esc("<img src=x>") == "\\<img src=x\\>"
+    assert esc("[x](http://e)") == "\\[x\\]\\(http://e\\)"
+    assert esc("hi @team\nnext") == "hi @&#8203;team next"
+    assert esc("`*_~&") == "\\`\\*\\_\\~\\&"
+
+
+def test_markdown_summary_content():
+    from visiondiff.markdown import render_markdown
+
+    gts = [G(1, 1, 0, 0, uid=0), G(1, 2, 50, 50, uid=1)]
+    ds = ds_with(gts)
+    ds.categories[1] = "cat|<b>@x</b>"
+    base = [P(1, 1, 0, 0), P(1, 2, 50, 50)]
+    cand = [P(1, 2, 50, 50), P(2, 1, 30, 30)]
+    r = compare(ds, base, cand)
+    r["gates"] = evaluate(r, Gates(max_class_recall_drop=0.1))
+    md = render_markdown(r, top=5, title="PR #1")
+    assert "**❌ Regression gate failed (1/1)**" in md
+    assert "| Recall | 100.0% | 50.0% | -50.0 pp 🔻 |" in md
+    assert "| small | 2 | -50.0 pp 🔻 | 1 | 0 | 1 | 0 |" in md
+    assert "| cat\\|\\<b\\>@&#8203;x\\</b\\> | 1 | -100.0 pp 🔻 | 1 | 0 | 1 |" in md
+    assert "| 1.jpg | 1 | 0 | 0 | 0 |" in md and "| 2.jpg | 0 | 1 | 0 | 0 |" in md
+    assert "<b>" not in md
+    r["gates"] = []
+    assert "gate" not in render_markdown(r).lower()
+
+
+def test_cli_writes_markdown(tmp_path, capsys):
+    from visiondiff.demo import build
+
+    paths = build(tmp_path / "d")
+    md = tmp_path / "out" / "s.md"
+    args = ["compare", "--gt", str(paths["gt"]), "-b", str(paths["baseline"]), "-c", str(paths["candidate"])]
+    assert main([*args, "--report", "", "--markdown", str(md), "--max-recall-drop", "0.5"]) == 0
+    text = md.read_text(encoding="utf-8")
+    assert "✅ All 1 regression gates passed" in text and "By object size" in text
+    nogt = tmp_path / "n.md"
+    assert (
+        main(
+            [
+                "compare",
+                "-b",
+                str(paths["baseline"]),
+                "-c",
+                str(paths["candidate"]),
+                "--report",
+                "",
+                "--markdown",
+                str(nogt),
+            ]
+        )
+        == 0
+    )
+    assert "Behaviour diff" in nogt.read_text(encoding="utf-8")

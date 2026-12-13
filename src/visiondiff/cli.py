@@ -12,6 +12,7 @@ from typing import Any
 from . import __version__, report
 from .diff import Settings, compare
 from .io import InputError, dataset_from_predictions, load_ground_truth, load_predictions
+from .markdown import render_markdown
 from .policy import Gates, evaluate
 
 EXIT_OK, EXIT_GATE, EXIT_INPUT = 0, 1, 2
@@ -54,6 +55,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--max-dets", type=_nonneg_int, default=100, help="max detections per image per class (default 100)")
     c.add_argument("--report", "-o", default="visiondiff_report.html", help="HTML report path ('' to skip)")
     c.add_argument("--json", dest="json_out", help="write machine-readable results to this path")
+    c.add_argument("--markdown", dest="markdown_out", help="write a Markdown summary (PR comment / CI job summary)")
     c.add_argument("--images", help="image directory; boxes are drawn over images referenced by file_name")
     c.add_argument("--title", default="VisionDiff report", help="report title")
     c.add_argument("--top", type=_nonneg_int, default=10, help="regressed images to print (default 10)")
@@ -152,6 +154,10 @@ def run_compare(a: argparse.Namespace) -> int:
         Path(a.json_out).parent.mkdir(parents=True, exist_ok=True)
         Path(a.json_out).write_text(json.dumps(result, indent=1, default=str, allow_nan=False), encoding="utf-8")
         print(f"\njson:   {a.json_out}")
+    if a.markdown_out:
+        Path(a.markdown_out).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.markdown_out).write_text(render_markdown(result, a.top, a.title), encoding="utf-8")
+        print(f"markdown: {a.markdown_out}")
     if a.report:
         p = report.write(result, a.report, a.images, gates, a.title)
         print(f"report: {p}")
