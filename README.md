@@ -134,5 +134,7 @@ Bug reports from real use are the most valuable contribution.
 
 ## Contributing
 
-Issues and PRs are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
+**Tried it?** [Tell us what you compared and what was missing](https://github.com/Jack0423/detdiff/issues/new?template=feedback.yml)
+— this decides what gets built next (YOLO txt input is the leading candidate). Issues and PRs are welcome — see
+[CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
 License: [MIT](LICENSE).

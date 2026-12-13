@@ -1,0 +1,27 @@
+name: Bug report
+description: detdiff crashed, or produced a wrong number or an unreadable report
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: cmd
+    attributes:
+      label: Command and full terminal output
+      description: Remove anything private. Please do not upload proprietary images or annotations.
+      render: text
+    validations: { required: true }
+  - type: input
+    id: env
+    attributes:
+      label: detdiff version, Python version, OS
+      placeholder: "detdiff 0.1.0, Python 3.12, Ubuntu 24.04"
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes:
+      label: Smallest input that reproduces it (optional)
+      description: A few boxes of COCO JSON are often enough.

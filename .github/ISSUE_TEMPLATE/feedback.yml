@@ -1,0 +1,25 @@
+name: I tried it (feedback / use case)
+description: Tell us what you compared and what was missing — this decides what gets built next
+labels: [feedback]
+body:
+  - type: textarea
+    id: usecase
+    attributes:
+      label: What were you comparing?
+      description: e.g. FP32 vs INT8, .pt vs ONNX export, retrained model, library upgrade
+    validations: { required: true }
+  - type: dropdown
+    id: format
+    attributes:
+      label: Your prediction / annotation format
+      options: [COCO JSON, YOLO txt, Pascal VOC XML, framework objects (torchvision/Detectron2/MMDetection), other]
+    validations: { required: true }
+  - type: textarea
+    id: missing
+    attributes:
+      label: What was missing, confusing or wrong?
+  - type: dropdown
+    id: again
+    attributes:
+      label: Would you use it again?
+      options: ["Yes, already in my workflow/CI", "Yes, with changes", "Probably not"]

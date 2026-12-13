@@ -3,22 +3,27 @@
 Goal: 1,000 organic stars through real usefulness. Forbidden: buying/swapping stars, bots, impersonation,
 fake testimonials, unsolicited DMs, spam. Only post on authorized accounts and follow each community's rules.
 
-## Stars log (only verified numbers)
-| Date | Stars | Source |
-|---|---|---|
-| 2026-12-13 | n/a — repository not yet published | — |
+## Metrics log (only verified numbers, from the GitHub API)
+| Date | Stars | Forks | Views 14d (uniq) | Clones 14d (uniq) | Issues | Note |
+|---|---|---|---|---|---|---|
+| 2026-12-13 | 0 | 0 | 0 (0) | n/a | 0 | repo made public, v0.1.0 GitHub release |
 
-## Planned experiments (run only after v0.1.0 is public)
-| # | Hypothesis | Audience | Action | Measure |
+## Experiments
+| # | Hypothesis | Action | Measure | Status |
 |---|---|---|---|---|
-| G1 | A real before/after screenshot + 3-line example makes value clear in 10 s | GitHub visitors | README hero image from the real demo | star/visit ratio (GitHub traffic) |
-| G2 | People searching for "compare yolo models" / "int8 accuracy drop per class" find us | CV engineers | GitHub topics, PyPI keywords, one honest tutorial "Find what INT8 broke" | referrers, PyPI downloads |
-| G3 | A GitHub Action lowers CI adoption cost | MLOps teams | `detdiff-action` wrapper | Action usage, issues |
-| G4 | Integrations bring users from bigger ecosystems | Ultralytics/torchvision users | exporter walkthroughs (no AGPL code vendored) | referrers |
-| G5 | Show HN / r/computervision (rules permitting, disclosed as author) | practitioners | one post per channel, no repeats | stars delta 7 days |
+| G1 | A real report screenshot + live demo make the value clear in seconds | README hero image, live demo on Pages | star/unique-visitor ratio | running since 2026-12-13 |
+| G2 | Searchers for detector regression / INT8 drop find the repo | description + 10 topics, clear repo name | referrers (search, topics) | running since 2026-12-13 |
+| G8 | A low-effort feedback form yields real use cases | "I tried it" issue form, README link | feedback issues; formats requested | running since 2026-12-13 |
+| G5 | Show HN / r/computervision (owner posts, disclosed as author) | owner task B3 | 7-day stars delta, referrers | waiting for owner |
+| G3 | A GitHub Action lowers CI adoption cost | deferred (v0.2, needs user evidence) | — | not started |
+| G4 | Exporter walkthroughs bring Ultralytics/torchvision users | deferred (needs YOLO txt, D6) | — | not started |
+
+Decision rule: after 4 weeks of G1/G2/G8, if fewer than 3 feedback issues and no organic referrers, the
+problem is distribution, not features — prioritise B3 posts and one real-model tutorial over new code.
 
 ## Prepared but not posted
-Nothing posted anywhere yet. Posting requires an authorized account. Evidence and channel rules: docs/USER_RESEARCH.md.
+Nothing posted outside the repository. The agent does not post to Show HN, Reddit or other projects' issues
+(AI-content and self-promotion rules; owner task B3). Evidence and channel rules: docs/USER_RESEARCH.md.
 
 ### Launch notes (talking points, not final copy — Show HN text should be written by the owner)
 - Problem in one line: "mAP went up, but did anything break?" — retraining/INT8/ONNX can silently drop a class.
