@@ -3,16 +3,18 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call: # the release workflow re-runs the full CI on the tagged commit before publishing
 permissions:
   contents: read
+# Third-party actions are pinned to full commit SHAs (comment = tag they were resolved from on 2026-12-13).
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with: { python-version: "3.12" }
-      - run: pip install ruff mypy actionlint-py
+      - run: pip install ruff==0.17.7 mypy==2.4.1 actionlint-py==1.7.12.25
       - run: ruff check src tests && ruff format --check src tests && mypy
       - run: actionlint
   test:
@@ -23,8 +25,8 @@ jobs:
         python: ["3.9", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with: { python-version: "${{ matrix.python }}" }
       - run: pip install pytest pytest-cov pycocotools pyyaml
       - run: pip install .
@@ -34,7 +36,7 @@ jobs:
   package:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with: { python-version: "3.12" }
-      - run: pip install build twine && python -m build && twine check dist/*
+      - run: pip install build==1.6.1 twine==7.0.0 && python -m build && twine check dist/*

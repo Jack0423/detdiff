@@ -422,7 +422,7 @@ def test_markdown_escapes_user_text():
 
     assert esc("a|b") == "a\\|b"
     assert esc("<img src=x>") == "\\<img src=x\\>"
-    assert esc("[x](http://e)") == "\\[x\\]\\(http://e\\)"
+    assert esc("[x](http://e)") == "\\[x\\]\\(http:&#8203;//e\\)"
     assert esc("hi @team\nnext") == "hi @&#8203;team next"
     assert esc("`*_~&") == "\\`\\*\\_\\~\\&"
 
@@ -475,3 +475,33 @@ def test_cli_writes_markdown(tmp_path, capsys):
         == 0
     )
     assert "Behaviour diff" in nogt.read_text(encoding="utf-8")
+
+
+# ---------- regressions from Codex review T8 ----------
+
+
+def test_iou_one_tiny_box_at_large_coordinates():
+    gts = [G(1, 1, 4000, 4000, w=0.1, h=0.1)]
+    r = compare(ds_with(gts, cats=(1,), imgs=(1,)), [P(1, 1, 4000, 4000, w=0.1, h=0.1)], [], Settings(iou=1.0))
+    assert r["overall"]["regressed"] == 1
+    assert not evaluate(r, Gates(max_regressed_images=0))[0]["passed"]
+
+
+def test_identical_fps_pair_at_iou_one():
+    base = [P(1, 1, 100, 100, w=5.3, h=5.3)]
+    cand = [P(1, 1, 100, 100, w=5.3, h=5.3)]
+    r = compare(ds_with([], cats=(1,), imgs=(1,)), base, cand, Settings(iou=1.0))
+    assert (r["images"][0]["new_fp"], r["images"][0]["removed_fp"]) == (0, 0)
+
+
+def test_markdown_breaks_autolinks():
+    from visiondiff.markdown import esc
+
+    out = esc("see www.example.com or https://evil.test and a@b.co")
+    assert "www." not in out and "://" not in out and "a@b" not in out
+
+
+def test_negative_gt_area_rejected(tmp_path):
+    bad = {**GT, "annotations": [{**GT["annotations"][0], "area": -1}]}
+    with pytest.raises(InputError):
+        load_ground_truth(write(tmp_path, "gt.json", bad))

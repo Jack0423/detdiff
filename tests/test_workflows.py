@@ -23,8 +23,20 @@ def test_workflow_parses_and_jobs_have_steps(name: str) -> None:
     wf = _load(name)
     assert wf["jobs"]
     for job in wf["jobs"].values():
+        if "uses" in job:  # reusable-workflow job
+            assert str(job["uses"]).startswith("./.github/workflows/")
+            continue
         assert job["runs-on"]
         assert job["steps"]
+
+
+@pytest.mark.parametrize("name", sorted(p.name for p in WORKFLOWS.glob("*.yml")))
+def test_third_party_actions_pinned_to_full_sha(name: str) -> None:
+    for job in _load(name)["jobs"].values():
+        for step in job.get("steps", []):
+            uses = step.get("uses")
+            if uses and not uses.startswith("./"):
+                assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", uses), uses
 
 
 def test_release_runs_only_on_version_tags() -> None:
@@ -39,6 +51,10 @@ def test_release_uses_trusted_publishing_without_tokens() -> None:
     publish = _load("release.yml")["jobs"]["publish"]
     assert publish["permissions"] == {"id-token": "write"}
     assert publish["needs"] == "build"
+    wf = _load("release.yml")
+    assert wf["jobs"]["build"]["needs"] == "ci"
+    assert wf["jobs"]["ci"]["uses"] == "./.github/workflows/ci.yml"
+    assert "workflow_call" in _load("ci.yml")["on"]
     assert any(str(s.get("uses", "")).startswith("pypa/gh-action-pypi-publish@") for s in publish["steps"])
 
 

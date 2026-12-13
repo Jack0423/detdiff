@@ -77,7 +77,7 @@ def _pair_greedy(a: list[Box], b: list[Box], thr: float) -> tuple[list[tuple[Box
     for i, x in enumerate(a):
         for j, y in enumerate(b):
             o = plain_iou(x, y)
-            if o >= thr:
+            if o >= thr - 1e-12:  # same float tolerance as operating-point matching
                 cands.append((-o, i, j))
                 adj[i].append((-o, j))
     for row in adj:

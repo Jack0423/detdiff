@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 # Escaped text never starts a line, so line-start syntax (#, -, +, 1.) needs no escaping.
@@ -12,6 +13,10 @@ def esc(text: Any) -> str:
     """Make user text (class names, file names) inert in Markdown: no markup, links, HTML, tables or @mentions."""
     s = " ".join(str(text).split())
     s = "".join("\\" + ch if ch in _SPECIAL else ch for ch in s)
+    # GFM's autolink extension links bare www./http(s):// URLs and e-mail addresses: break them with a zero-width
+    # space (as an entity, so the source stays ASCII). "@" also covers @mentions.
+    s = re.sub(r"(?i)(www)\.", "\\1&#8203;.", s)
+    s = s.replace("://", ":&#8203;//")
     return s.replace("@", "@&#8203;")
 
 

@@ -148,6 +148,8 @@ def load_ground_truth(path: str | Path) -> Dataset:
         if crowd not in (0, 1) or isinstance(crowd, float):
             raise InputError(f"{where}: 'iscrowd' must be 0 or 1, got {crowd!r}")
         area = _num(ann["area"], f"{where}.area") if ann.get("area") is not None else w * h
+        if area < 0:
+            raise InputError(f"{where}: 'area' must be >= 0, got {area!r}")
         ignore = bool(crowd) or not (0 <= area <= COCO_AREA_MAX)
         ds.annotations.append(Box(iid, cid, x, y, w, h, 1.0, bool(crowd), len(ds.annotations), ignore, area))
     return ds

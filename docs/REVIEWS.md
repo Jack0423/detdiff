@@ -54,3 +54,17 @@ R4 fixes verified. Three new P1 edge cases, all fixed with regression tests (55 
 | Windows cross-drive `relpath` ValueError crashed report | fall back to `file://` URI | `test_image_href_falls_back_to_file_uri` |
 Round cap reached (directive §24): these fixes are **not yet Codex-verified**. Per D5 the v0.1.0 release stays
 blocked until the pre-release review (T8) verifies them.
+
+## T8-1 — 2026-12-13 — Pre-release review, new batch round 1 (commit 0f35a16)
+Scope: R5 fixes, T1 release workflow, T2 size buckets, T3 Markdown, T7 AP indexing. R5 fixes verified; AP indexing
+verified against COCOeval on 20 cases (incl. GT images without annotations, ids absent from GT).
+| Sev | Finding | Fix | Test |
+|---|---|---|---|
+| P1 | `--iou 1`: identical tiny boxes at large coordinates got IoU < 1 (missed regression, fake new FP) | exact IoU 1 for identical positive-area boxes; FP/no-GT pairing uses the same 1e-12 tolerance | `test_iou_one_tiny_box_at_large_coordinates`, `test_identical_fps_pair_at_iou_one` |
+| P1 | Release could publish without full CI on the tagged commit | `release.yml` calls `ci.yml` (`workflow_call`) and `build` needs it | `test_release_uses_trusted_publishing_without_tokens` |
+| P1 | Mutable action refs / unpinned tools in OIDC-adjacent jobs | all third-party actions pinned to full SHAs; release tools pinned to exact versions; tag + environment protection documented as owner settings | `test_third_party_actions_pinned_to_full_sha` |
+| P1 | Release checklist not complete (stale artifacts, screenshots, absolute image URLs, cross-platform CI, PyPI) | artifacts rebuilt + reinstalled, screenshots regenerated; remaining items need B1/B2 → tracked (T12, T11) | — |
+| P2 | Markdown: bare `www.`/`https://` became autolinks | zero-width-space entity breaks autolinks | `test_markdown_breaks_autolinks` |
+| P2 | Negative GT `area` counted as small | rejected at load (exit 2) | `test_negative_gt_area_rejected` |
+Partially accepted: dependency **hash** locking not done (exact versions only); build isolation still fetches
+setuptools ≥77 from PyPI. Decision D7. Tests: 71 passed.

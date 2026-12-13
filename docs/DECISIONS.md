@@ -28,3 +28,9 @@ T10 shows Ultralytics users (largest pool) often have YOLO txt labels, which v0.
 the importer to v0.1 (delays release, new unreviewed code), (b) ship v0.1 with COCO JSON + an honest guide and
 make the importer the first post-release change (v0.1.1/v0.2) once real users confirm it. Chosen (b), per owner
 Amendment A1 (no feature growth before market validation). Revisit immediately if early users ask for it.
+
+## D7 — 2026-12-13 — Release supply chain: SHA-pinned actions + exact tool versions, no hash lock yet
+Codex T8-1 asked for full hash locking. Done: SHA-pinned actions, exact versions, CI gate before publish, OIDC only in
+the publish job (which runs only the pinned PyPA action on downloaded artifacts). Not done: `--require-hashes` lock
+for build/test tools (needs a lock-file tool and maintenance; build isolation would still pull setuptools). Residual
+risk accepted for v0.1; revisit when the project has users or a second maintainer.
