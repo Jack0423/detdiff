@@ -116,3 +116,10 @@ Also found by CI before review: CLI crash on Windows cp1252 consoles (fixed e9ef
 | 2 | P1 hint with no improvement (100% → 100%); P1 `--iou 0` disjoint pairs counted; P2 Markdown hint, 0-based guide note | `best > agree`; IoU > 0 as at the operating point; fixed |
 | 3 (final) | **No P0/P1.** P2 diagnostic cap per image vs metrics per (image, class); P2 sparse GT ids incl. 0 | Fixed after round 3 with tests (not re-reviewed by Codex; P2 only). Round-1 P1 regression test caught one intermediate mistake |
 Real-data check: unfixed Ultralytics ids → 49% agreement, 95% as 1-based indices → warning; remapped ids → no warning.
+
+## REL020 — 2026-12-13 — Release-gate review for 0.2.0 (3 rounds) → release paused (D10)
+| Round | P0/P1 | Resolution |
+|---|---|---|
+| 1 | P1 guide recipe could corrupt already-correct COCO ids (re-remap; IndexError on 90) | conditional, name-based remap tested verbatim; plus P2 absolute README links, precise ONNX claim, narrowed CI-coverage claim |
+| 2 | P1 guide relied on the heuristic warning; P1 example downloader used annotation file names as paths | rule from Ultralytics source; `[0-9]{12}.jpg` guard (tested); P2 image counts, tests for every quoted accuracy number |
+| 3 (final) | P1 quick steps still conditional on the warning; "val path" must be the resolved path | **Release paused (D10)**; docs fixed afterwards, unreviewed |

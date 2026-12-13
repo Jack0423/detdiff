@@ -14,12 +14,15 @@
    ```
    Each run writes `runs/detect/<name>/predictions.json`. Keep `conf` low so AP is meaningful; detdiff applies its
    own operating threshold (`--conf`, default 0.25). **Use the same `batch`/`rect` for both** — see "Pitfall 2".
-2. Compare (if detdiff warns that category ids may be misaligned, fix them first — see "Pitfall 1"):
+2. **Apply the id rule to every predictions file before comparing** ("Pitfall 1"): unless the run validated official
+   COCO val2017/test-dev, remap each file by class name (writes `baseline_fixed.json` / `candidate_fixed.json`).
+3. Compare:
    ```bash
    detdiff compare --gt instances_val.json \
-     --baseline runs/detect/baseline/predictions.json --candidate runs/detect/candidate/predictions.json \
+     --baseline baseline_fixed.json --candidate candidate_fixed.json \
      --images path/to/val/images --report report.html --max-class-recall-drop 0.05
    ```
+   For official COCO val2017 (no remap needed), pass the two `runs/detect/<name>/predictions.json` files directly.
 
 ## Pitfall 1: category ids silently differ from your COCO JSON
 On a custom dataset (anything Ultralytics does not recognise as COCO itself), `predictions.json` uses
@@ -31,7 +34,8 @@ predictions (`batch=1 rect=False`, detdiff defaults IoU 0.5 / score 0.25) only 4
 carry the GT box's id, 95% would if the ids were 1-based class indices, so it warns and points here.
 
 **Decide by rule, not by the warning.** In ultralytics 8.4.236 (`models/yolo/detect/val.py`) the validator writes
-COCO's 91-style ids only when the `val:` path in your data YAML contains `coco` **and** ends with `/val2017.txt` or
+COCO's 91-style ids only when the **resolved** validation path (the `val:` entry joined with the YAML's `path:`, e.g.
+`/datasets/coco/val2017.txt` for the official `coco.yaml`) contains `coco` **and** ends with `/val2017.txt` or
 `/test-dev2017.txt`. For every other dataset it writes `class index + 1`. So:
 - official COCO val2017/test-dev via a `*.txt` image list → ids are already COCO ids: **do not remap**;
 - anything else → ids are `index + 1` → remap **every** predictions file from that run, by class **name**, using the

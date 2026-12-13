@@ -1,15 +1,16 @@
 # STATE (minimal resume state — keep short)
 
-- **Version**: detdiff 0.1.0 released on GitHub (tag `v0.1.0`) and PyPI (https://pypi.org/project/detdiff/), renamed from VisionDiff (D8). Feature scope
-  frozen (Amendment A1). `make check` green (79 tests). Repo: https://github.com/Jack0423/detdiff (public).
+- **Version**: PyPI/GitHub release 0.1.0. `main` = 0.2.0 (category-id check, class ranking by support), **release
+  paused (D10)** pending a new release review of a docs fix. Phase: Amendment A2 (growth; freeze lifted with evidence
+  bar). `make check` green (94 tests). Repo: https://github.com/Jack0423/detdiff (public).
 - **CI**: GitHub Actions green on ubuntu/macOS/windows × py3.9–3.13. Live demo: https://jack0423.github.io/detdiff/
-- **Release reviews**: T8-1..3 and REL-1/REL-2 (Codex): no open P0/P1.
+- **Reviews**: T8, REL-1/2 (0.1.0); A2-1 (case-study challenge); PR1 ×3 (no P0/P1, merged); REL020 ×3 → paused.
 - **Blocked on owner**: B3 launch posts written by the owner (Show HN / Reddit rules).
 - **Releases**: docs/RELEASE_CHECKLIST.md "Release procedure"; agent tags, owner approves the `pypi` deployment.
 - **Process now public**: major changes go branch → PR → Codex review → green CI → merge.
 - **Automation**: `visiondiff-autopilot` daily 10:03 (task id keeps the old name); shares `.agent/lock`.
-- **Stars**: 0 at public launch (2026-12-13).
-- **Next action**: G6 weekly metrics (incl. PyPI downloads), G7 triage issues. No new features without user evidence (first: YOLO txt, D6).
+- **Stars**: 0 (2026-12-13, late). Traffic API not yet populated; pypistats 404.
+- **Next action**: R020 (new release review of the guide fix → release 0.2.0, owner approves PyPI), then E1, U1.
 
 ## Run log (one line per run)
 - 2026-12-13 interactive bootstrap session: MVP built and reviewed.
@@ -17,3 +18,4 @@
 - 2026-12-13 interactive: Amendment A1; T7–T10, T6a; T8 review ×3 → no P0/P1; 74 tests.
 - 2026-12-13 interactive: repo created; CI found Windows cp1252 crash (fixed); rename to detdiff; REL-1/2 reviews; public; v0.1.0 GitHub release.
 - 2026-12-13 interactive: PYPI_PUBLISH on; owner approved; detdiff 0.1.0 on PyPI; clean install py3.9/3.11 + demo OK; release assets = PyPI hashes; README PyPI install/badges.
+- 2026-12-13 interactive: Amendment A2 adopted; C1 torchvision case study (+CI fixture tests), C2 Ultralytics guide verified + ONNX case study; PR#1 (id check, class ranking) merged after 3 Codex rounds; 0.2.0 release paused after REL020 round 3 (D10); 94 tests.

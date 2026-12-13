@@ -50,3 +50,12 @@ Order: C1 real-model case study → C2 verify Ultralytics guide → E1 evidence 
 U1 listing/UX → R1 research. PyPI 0.1.0 shows no project URLs and an older summary; fixed in pyproject, shipped
 with the next release that carries user-visible changes (no metadata-only release). Growth "decision rule" replaced
 by a seen/understood/tried/valued funnel (GROWTH.md); USER_RESEARCH #22457 corrected (size buckets ≠ AP by size).
+
+## D10 — 2026-12-13 — Release 0.2.0 paused after release-review round 3
+The 0.2.0 code (PR #1) passed its own 3-round review (no P0/P1) and is merged on `main`. The separate 0.2.0
+release-gate review reached round 3 with one P1 left: the Ultralytics guide's quick steps still made remapping
+conditional on detdiff's heuristic warning (a single-image counterexample: wrong ids, no warning, mAP 100% → 0%).
+Per AGENTS.md the release is paused: no `v0.2.0` tag, PyPI stays at 0.1.0. The docs-only fix (rule-based remapping
+in the quick steps; "resolved path" wording) was applied on `main` after round 3 and has **not** been reviewed.
+Resume condition: a new, independent release-review batch for the fixed docs (scheduled run), then the normal
+release procedure with the owner's PyPI approval.

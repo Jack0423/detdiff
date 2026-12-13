@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.2.0] — 2026-12-13
+## [0.2.0] — unreleased (on `main`; PyPI has 0.1.0)
 - **Category-id sanity check** (ground-truth mode): per model, detections at the operating point are matched
   one-to-one, class-agnostically, to GT boxes; if few carry the GT box's category id, or reading the ids as 0-/1-based
   class indices clearly explains the disagreement, detdiff warns (a symptom: misaligned ids or heavy class confusion)

@@ -7,6 +7,7 @@ fake testimonials, unsolicited DMs, spam. Only post on authorized accounts and f
 | Date | Stars | Forks | Views 14d (uniq) | Clones 14d (uniq) | Issues | Note |
 |---|---|---|---|---|---|---|
 | 2026-12-13 | 0 | 0 | 0 (0) | n/a | 0 | repo made public, v0.1.0 GitHub release; PyPI 0.1.0 published |
+| 2026-12-13 (late) | 0 | 0 | 0 (0) | 0 (0) | 0 | traffic API not yet populated; pypistats 404 (package too new); C1/C2 case studies published |
 
 ## Experiments
 | # | Hypothesis | Action | Measure | Status |
