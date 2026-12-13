@@ -505,3 +505,11 @@ def test_negative_gt_area_rejected(tmp_path):
     bad = {**GT, "annotations": [{**GT["annotations"][0], "area": -1}]}
     with pytest.raises(InputError):
         load_ground_truth(write(tmp_path, "gt.json", bad))
+
+
+def test_no_gt_pairing_requires_overlap():
+    base = [P(1, 1, 0, 0)]
+    cand = [P(1, 1, 50, 50)]
+    r = compare(dataset_from_predictions(base, cand), base, cand, Settings(iou=1e-13))
+    o = r["overall"]
+    assert (o["stable"], o["disappeared"], o["appeared"]) == (0, 1, 1)

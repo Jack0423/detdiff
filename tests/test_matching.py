@@ -209,3 +209,37 @@ def test_ap_parity_with_area_field_and_huge_boxes(tmp_path, capsys):
     ours_d = [Box(1, 1, *d["bbox"], d["score"], False, k) for k, d in enumerate(dets)]
     ours = average_precision(ds.annotations, ours_d, [1], [1], IOU_THRS_COCO)
     assert sum(ours[1]) / 10 == pytest.approx(ev.stats[0], abs=1e-12)
+
+
+# ---------- regressions from Codex review T8-2 ----------
+
+
+def test_ap_keeps_cocoeval_float_behaviour_for_identical_boxes(tmp_path, capsys):
+    pycoco = pytest.importorskip("pycocotools.cocoeval")
+    from pycocotools.coco import COCO
+
+    gt_json = {
+        "images": [{"id": 1}],
+        "categories": [{"id": 1, "name": "a"}],
+        "annotations": [
+            {"id": 1, "image_id": 1, "category_id": 1, "bbox": [4000, 0, 1e-12, 1], "area": 1e-12, "iscrowd": 0}
+        ],
+    }
+    dets = [{"image_id": 1, "category_id": 1, "bbox": [4000, 0, 1e-12, 1], "score": 0.9}]
+    gp = tmp_path / "gt.json"
+    gp.write_text(json.dumps(gt_json))
+    coco_gt = COCO(str(gp))
+    ev = pycoco.COCOeval(coco_gt, coco_gt.loadRes(dets), "bbox")
+    ev.evaluate()
+    ev.accumulate()
+    ev.summarize()
+    capsys.readouterr()
+    gts = [B(4000, 0, 1e-12, 1, uid=0)]
+    ours = average_precision(gts, [B(4000, 0, 1e-12, 1, 0.9)], [1], [1], IOU_THRS_COCO)
+    assert sum(ours[1]) / 10 == pytest.approx(ev.stats[0], abs=1e-12)
+
+
+def test_operating_point_never_matches_disjoint_boxes():
+    gt = [B(0, 0, 10, 10)]
+    assert match_image(gt, [B(50, 50, 10, 10)], 1e-13, coco_clamp=False)[0].kind == "fp"
+    assert match_image(gt, [B(50, 50, 10, 10)], 0.0, coco_clamp=False)[0].kind == "fp"

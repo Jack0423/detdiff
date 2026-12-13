@@ -68,3 +68,13 @@ verified against COCOeval on 20 cases (incl. GT images without annotations, ids 
 | P2 | Negative GT `area` counted as small | rejected at load (exit 2) | `test_negative_gt_area_rejected` |
 Partially accepted: dependency **hash** locking not done (exact versions only); build isolation still fetches
 setuptools ≥77 from PyPI. Decision D7. Tests: 71 passed.
+
+## T8-2 — 2026-12-13 — Pre-release review, round 2 (commit 2085871)
+Verified: `--iou 1` identical-box fix, negative area rejection, Markdown autolink breaking (GFM spec), CI-gated
+SHA-pinned release (`actionlint` OK, `workflow_call` valid), artifacts match commit. **D7 accepted** as non-blocking.
+New P1s introduced by T8-1 fixes, both fixed:
+| Finding | Fix | Test |
+|---|---|---|
+| Exact-IoU shortcut leaked into AP → mAP differed from COCOeval (0.70 → 1.00) | shortcut only at operating point (`op_iou`); AP uses COCO float math | `test_ap_keeps_cocoeval_float_behaviour_for_identical_boxes` |
+| 1e-12 tolerance let IoU-0 boxes pair at `--iou 1e-13` | operating point/pairing always require IoU > 0 | `test_operating_point_never_matches_disjoint_boxes`, `test_no_gt_pairing_requires_overlap` |
+Tests: 74 passed; COCO-val-scale results unchanged.

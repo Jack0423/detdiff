@@ -28,8 +28,6 @@ IOU_THRS_COCO = [0.5 + i * _STEP for i in range(9)] + [0.95]  # == np.linspace(.
 
 
 def iou(d: Box, g: Box) -> float:
-    if (d.x, d.y, d.w, d.h) == (g.x, g.y, g.w, g.h) and d.area > 0:
-        return 1.0  # exact, avoids float error such as 0.999999999999998 for tiny boxes at large coordinates
     ix = min(d.x + d.w, g.x + g.w) - max(d.x, g.x)
     iy = min(d.y + d.h, g.y + g.h) - max(d.y, g.y)
     if ix <= 0 or iy <= 0:
@@ -39,9 +37,19 @@ def iou(d: Box, g: Box) -> float:
     return inter / union if union > 0 else 0.0
 
 
+def _same_box(a: Box, b: Box) -> bool:
+    return (a.x, a.y, a.w, a.h) == (b.x, b.y, b.w, b.h) and a.area > 0
+
+
+def op_iou(d: Box, g: Box) -> float:
+    """IoU for the operating point: exactly 1 for identical boxes (avoids float error such as 0.999999999999998
+    for tiny boxes at large coordinates). Not used for AP, which must reproduce COCOeval bit for bit."""
+    return 1.0 if _same_box(d, g) else iou(d, g)
+
+
 def plain_iou(a: Box, b: Box) -> float:
     """Symmetric IoU, ignoring crowd semantics (used for prediction-to-prediction pairing)."""
-    if (a.x, a.y, a.w, a.h) == (b.x, b.y, b.w, b.h) and a.area > 0:
+    if _same_box(a, b):
         return 1.0
     ix = min(a.x + a.w, b.x + b.w) - max(a.x, b.x)
     iy = min(a.y + a.h, b.y + b.h) - max(a.y, b.y)
@@ -72,7 +80,7 @@ def match_image(
 
     ``coco_clamp`` enables two COCOeval quirks used for AP parity: the threshold is capped at ``1 - 1e-10`` and
     unmatched detections with area > 1e10 are ignored. The operating point (``coco_clamp=False``) uses the user's
-    threshold (with a 1e-12 float tolerance), ignores only crowd GT, and counts every unmatched detection as a
+    threshold (with a 1e-12 float tolerance, exact IoU 1 for identical boxes, and IoU > 0 always required), ignores only crowd GT, and counts every unmatched detection as a
     false positive.
     """
 
@@ -94,8 +102,8 @@ def match_image(
                 continue
             if m > -1 and not ign(gts[m]) and ign(g):
                 break
-            o = iou(d, g)
-            if o < best_iou:
+            o = iou(d, g) if coco_clamp else op_iou(d, g)
+            if o < best_iou or (not coco_clamp and o <= 0):
                 continue
             best_iou = o
             m = gi

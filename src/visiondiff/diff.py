@@ -8,7 +8,7 @@ from typing import Any
 
 from . import __version__
 from .io import Box, Dataset
-from .matching import IOU_THRS_COCO, Match, average_precision, group, iou, match_image, plain_iou
+from .matching import IOU_THRS_COCO, Match, average_precision, group, match_image, op_iou, plain_iou
 
 LOC_MIN_IOU = 0.1  # TIDE's background threshold: same-class overlap in [0.1, thr) counts as localization error
 # COCO size buckets (pixels^2). COCO's ranges share their endpoints; here they partition: [0, 32^2), [32^2, 96^2), rest.
@@ -77,7 +77,7 @@ def _pair_greedy(a: list[Box], b: list[Box], thr: float) -> tuple[list[tuple[Box
     for i, x in enumerate(a):
         for j, y in enumerate(b):
             o = plain_iou(x, y)
-            if o >= thr - 1e-12:  # same float tolerance as operating-point matching
+            if o > 0 and o >= thr - 1e-12:  # same rule as operating-point matching
                 cands.append((-o, i, j))
                 adj[i].append((-o, j))
     for row in adj:
@@ -133,11 +133,16 @@ def _fp_type(d: Box, gts_img: list[Box], matched_gt_uids: set[int], thr: float) 
     """Classify a false positive (duplicate > class confusion > localization > background)."""
     same = [g for g in gts_img if not g.iscrowd and g.category_id == d.category_id]
     other = [g for g in gts_img if not g.iscrowd and g.category_id != d.category_id]
-    if any(g.uid in matched_gt_uids and iou(d, g) >= thr for g in same):
+
+    def hit(g: Box, t: float) -> bool:  # operating-point overlap rule (see matching.match_image)
+        o = op_iou(d, g)
+        return o > 0 and o >= t - 1e-12
+
+    if any(g.uid in matched_gt_uids and hit(g, thr) for g in same):
         return "duplicate"
-    if any(iou(d, g) >= thr for g in other):
+    if any(hit(g, thr) for g in other):
         return "class_confusion"
-    if any(iou(d, g) >= LOC_MIN_IOU for g in same):
+    if any(hit(g, LOC_MIN_IOU) for g in same):
         return "localization"
     return "background"
 
