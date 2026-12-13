@@ -28,7 +28,7 @@ Matching rules (documented in docs/ARCHITECTURE.md, hand-checkable tests)
 
 Diff outputs (with GT)
 - Per GT object: `fixed` (FN→TP), `regressed` (TP→FN), `both_hit`, `both_miss`; IoU change for `both_hit`.
-- Per FP: `new_fp` (candidate FP with no baseline FP of same class at IoU ≥ thr), `removed_fp` (symmetric).
+- Per FP: FPs of both models paired one-to-one per (image, class) at IoU ≥ thr (maximum matching); unpaired candidate FP = `new_fp`, unpaired baseline FP = `removed_fp`.
 - FP type: `duplicate` → `class_confusion` → `localization` → `background` (rules in docs/ARCHITECTURE.md).
 - Metrics overall and per class for both models + delta: precision, recall, F1 at operating point; AP50 and
   AP50:95 (COCO 101-point, all scores, independent of `--conf`).
