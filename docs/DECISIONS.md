@@ -17,3 +17,8 @@ strict `>` gates on absolute drops, exit 2 for unavailable metrics / GT-only gat
 ## D4 — 2026-12-13 — Demo uses synthetic data
 Avoids dataset/weight licensing issues (COCO images have mixed Flickr licenses; Ultralytics weights are AGPL).
 Clearly labelled as simulated everywhere it appears.
+
+## D5 — 2026-12-13 — Review round cap reached for v0.1 core
+R5 (3rd round) found 3 P1 edge cases; fixed with tests, but no 4th round for this milestone. v0.1.0 is not released
+until the separate mandatory pre-release review (T8) confirms no open P0/P1. If T8 finds more P1s in the same
+area, pause the release and simplify (e.g. drop the conflicting COCO quirks from the operating point entirely).

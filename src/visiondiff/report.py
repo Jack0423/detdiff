@@ -31,7 +31,10 @@ def image_href(report_path: Path, images_dir: Path, file_name: str) -> str | Non
         target.relative_to(images_dir.resolve())
     except (ValueError, OSError):
         return None
-    rel = os.path.relpath(target, report_path.resolve().parent)
+    try:
+        rel = os.path.relpath(target, report_path.resolve().parent)
+    except ValueError:  # e.g. different drives on Windows: no relative path exists
+        return target.as_uri()
     return "/".join(quote(part) for part in Path(rel).as_posix().split("/"))
 
 

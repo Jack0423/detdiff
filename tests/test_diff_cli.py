@@ -342,3 +342,30 @@ def test_pairing_is_maximum_on_random_graphs():
         assert len(pairs) == best
         assert len(pairs) + len(ua) == len(a) and len(pairs) + len(ub) == len(b)
         assert all(o >= 0.5 for _, _, o in pairs)
+
+
+# ---------- regressions from Codex review R5 ----------
+
+
+def test_huge_gt_still_counts_at_operating_point():
+    gts = [Box(1, 1, 0, 0, 100001, 100001, 1.0, False, 0, ignore=True)]  # area > COCO range
+    r = compare(ds_with(gts, cats=(1,), imgs=(1,)), [P(1, 1, 0, 0, w=100001, h=100001)], [])
+    assert r["overall"]["regressed"] == 1
+    assert not evaluate(r, Gates(max_regressed_images=0))[0]["passed"]
+
+
+def test_iou_one_identical_decimal_boxes_match():
+    gts = [G(1, 1, 100, 100, w=5.3, h=5.3)]
+    r = compare(ds_with(gts, cats=(1,), imgs=(1,)), [P(1, 1, 100, 100, w=5.3, h=5.3)], [], Settings(iou=1.0))
+    assert r["overall"]["base_recall"] == 1.0
+
+
+def test_image_href_falls_back_to_file_uri(monkeypatch, tmp_path):
+    import visiondiff.report as rep
+
+    def boom(*a, **k):
+        raise ValueError("path is on mount 'D:', start on mount 'C:'")
+
+    monkeypatch.setattr(rep.os.path, "relpath", boom)
+    href = image_href(tmp_path / "r.html", tmp_path, "a.jpg")
+    assert href is not None and href.startswith("file://")

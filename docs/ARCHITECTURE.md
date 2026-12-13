@@ -27,7 +27,10 @@ demo.py: synthetic dataset + simulated predictions (CC0, seeded)
 4. IoU vs crowd = intersection / detection area. Crowd matches → detection ignored. Crowd GT never FN.
 5. Unmatched detection = FP, unmatched regular GT = FN. Detections with category ids not in GT count as FP at the
    operating point and are excluded from AP (COCOeval only evaluates GT categories).
-6. Greedy score order is order-dependent by design (like COCO): a lower-scored detection can lose its GT to a
+6. AP vs operating point: AP reproduces COCOeval exactly (threshold capped at 1−1e−10; GT with `area` outside
+   [0, 1e10] and unmatched detections with area > 1e10 ignored). The operating point uses the user threshold with
+   a 1e−12 float tolerance, ignores only crowd GT, and counts every unmatched detection as FP.
+7. Greedy score order is order-dependent by design (like COCO): a lower-scored detection can lose its GT to a
    higher-scored one; such "assignment-driven" changes appear as lost/gained objects.
 
 ## Diff rules

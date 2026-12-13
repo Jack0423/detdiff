@@ -14,7 +14,7 @@
 5. [ ] **T5 YOLO txt importer** — read Ultralytics-style `labels/*.txt` (class cx cy w h [conf]) + image sizes, no Ultralytics dependency. Done when: round-trip tests.
 6. [ ] **T6 Exporter walkthroughs** — docs: get COCO results JSON from torchvision, ONNX Runtime, Ultralytics (`save_json`). Done when: each snippet executed or explicitly marked untested.
 7. [ ] **T7 Performance check** — time on COCO-val-sized synthetic data (5k images, 500k dets); document. Done when: numbers in docs/TESTING.md.
-8. [ ] **T8 Pre-release Codex review + v0.1.0 tag** — after B1. Done when: RELEASE_CHECKLIST all ticked.
+8. [ ] **T8 Pre-release Codex review + v0.1.0 tag** — after B1; must verify R5 fixes (D5). Done when: RELEASE_CHECKLIST all ticked, no open P0/P1.
 
 ## Done
 - [x] MVP core, tests (pycocotools parity), HTML report, demo, CI workflow, docs (2026-12-13)

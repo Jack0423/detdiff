@@ -10,7 +10,7 @@ Run everything: `make check` (ruff lint + format check, mypy, pytest with covera
 ## Verified environments (actually run)
 | Date | Env | Result |
 |---|---|---|
-| 2026-12-13 | macOS 14 (arm64), Python 3.11.4, dev venv | 52 passed, coverage 97% |
+| 2026-12-13 | macOS 14 (arm64), Python 3.11.4, dev venv | 55 passed, coverage 97% |
 | 2026-12-13 | macOS 14 (arm64), Python 3.9.6, clean venv from built wheel | 31 passed, 4 skipped (no pycocotools); `visiondiff demo` OK |
 
 Linux/Windows: covered by `.github/workflows/ci.yml` matrix but **not yet run** (no GitHub remote yet).

@@ -104,8 +104,8 @@ def _box_json(b: Box, **extra: Any) -> dict[str, Any]:
 
 def _fp_type(d: Box, gts_img: list[Box], matched_gt_uids: set[int], thr: float) -> str:
     """Classify a false positive (duplicate > class confusion > localization > background)."""
-    same = [g for g in gts_img if not g.ignore and g.category_id == d.category_id]
-    other = [g for g in gts_img if not g.ignore and g.category_id != d.category_id]
+    same = [g for g in gts_img if not g.iscrowd and g.category_id == d.category_id]
+    other = [g for g in gts_img if not g.iscrowd and g.category_id != d.category_id]
     if any(g.uid in matched_gt_uids and iou(d, g) >= thr for g in same):
         return "duplicate"
     if any(iou(d, g) >= thr for g in other):
@@ -137,7 +137,7 @@ def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Se
     # GT identity is the position in the dataset, whatever uids a caller of the Python API supplied.
     ds = Dataset(ds.images, ds.categories, [replace(g, uid=i) for i, g in enumerate(ds.annotations)], True)
     base, cand = _run_model(ds, baseline, s), _run_model(ds, candidate, s)
-    regular = [g for g in ds.annotations if not g.ignore]
+    regular = [g for g in ds.annotations if not g.iscrowd]
 
     cats = list(ds.categories)
     extra_cats = sorted({p.category_id for p in baseline + candidate} - set(cats), key=lambda v: (type(v).__name__, v))

@@ -68,20 +68,27 @@ def match_image(
 
     ``coco_clamp`` enables two COCOeval quirks used for AP parity: the threshold is capped at ``1 - 1e-10`` and
     unmatched detections with area > 1e10 are ignored. The operating point (``coco_clamp=False``) uses the user's
-    threshold exactly and counts every unmatched detection as a false positive.
+    threshold (with a 1e-12 float tolerance), ignores only crowd GT, and counts every unmatched detection as a
+    false positive.
     """
-    gts = sorted(gts, key=lambda g: g.ignore)
+
+    # AP (coco_clamp) follows COCOeval's gtIgnore (crowd or area out of range); the operating point ignores crowd only.
+    def ign(g: Box) -> bool:
+        return g.ignore if coco_clamp else g.iscrowd
+
+    gts = sorted(gts, key=ign)
     dets = sort_dets(dets, max_dets)
     taken = [False] * len(gts)
     out: list[Match] = []
     for d in dets:
-        best_iou = min(thr, 1 - 1e-10) if coco_clamp else thr
+        # Operating point: exact user threshold minus 1e-12 so identical boxes with decimals reach IoU 1.
+        best_iou = min(thr, 1 - 1e-10) if coco_clamp else thr - 1e-12
         m = -1
         m_iou = 0.0
         for gi, g in enumerate(gts):
             if taken[gi] and not g.iscrowd:
                 continue
-            if m > -1 and not gts[m].ignore and g.ignore:
+            if m > -1 and not ign(gts[m]) and ign(g):
                 break
             o = iou(d, g)
             if o < best_iou:
@@ -95,7 +102,7 @@ def match_image(
             continue
         if not gts[m].iscrowd:
             taken[m] = True
-        out.append(Match(d, "ignored" if gts[m].ignore else "tp", gts[m], m_iou))
+        out.append(Match(d, "ignored" if ign(gts[m]) else "tp", gts[m], m_iou))
     return out
 
 

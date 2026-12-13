@@ -44,3 +44,13 @@ Verified fixed: R3 #1, #3, #4, #5, #7, #8, #9. Codex accepted both rejections (#
 | P1 | COCO "ignore huge unmatched det" rule leaked into the operating point → FP not counted, CI passed | Rule applies only to AP (`coco_clamp`) | `test_operating_point_counts_huge_unmatched_box_as_fp` |
 | P2 | Tolerance 1e-9 let a real excess pass (limit 0.0999999995) | Tolerance 1e-12 | `test_tolerance_does_not_hide_real_excess` |
 Tests: 52 passed, coverage 97%.
+
+## R5 — 2026-12-13 — Final review, round 3 of 3 (commit bceccdc)
+R4 fixes verified. Three new P1 edge cases, all fixed with regression tests (55 passed):
+| Finding | Fix | Test |
+|---|---|---|
+| GT with area > 1e10 dropped from the operating point → CI false pass | COCO area-ignore only for AP | `test_huge_gt_still_counts_at_operating_point` |
+| `--iou 1` missed identical decimal boxes (IoU 0.999999999999998) | 1e-12 tolerance at operating point | `test_iou_one_identical_decimal_boxes_match` |
+| Windows cross-drive `relpath` ValueError crashed report | fall back to `file://` URI | `test_image_href_falls_back_to_file_uri` |
+Round cap reached (directive §24): these fixes are **not yet Codex-verified**. Per D5 the v0.1.0 release stays
+blocked until the pre-release review (T8) verifies them.
