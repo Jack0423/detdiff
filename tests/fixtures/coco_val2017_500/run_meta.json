@@ -1,0 +1,36 @@
+{
+  "n_images": 500,
+  "n_gt": 3824,
+  "torch": "2.11.0",
+  "torchvision": "0.26.0",
+  "python": "3.11.4",
+  "machine": "Darwin arm64",
+  "threads": 4,
+  "timing": "batch 1, CPU, model forward only (incl. internal resize), after 5 warm-up images",
+  "latency_s": {
+    "baseline_800": {
+      "p50": 0.3402,
+      "p95": 0.4168
+    },
+    "candidate_320": {
+      "p50": 0.1106,
+      "p95": 0.1168
+    }
+  },
+  "models": {
+    "baseline_800": {
+      "builder": "fasterrcnn_mobilenet_v3_large_fpn",
+      "weights": "FasterRCNN_MobileNet_V3_Large_FPN_Weights.COCO_V1",
+      "url": "https://download.pytorch.org/models/fasterrcnn_mobilenet_v3_large_fpn-fb6a3cc7.pth",
+      "sha256": "fb6a3cc702b1df54c18a44b26708cd083614211062d0c36d2ca7bf9270df3533",
+      "torchvision_reported_box_map": 32.8
+    },
+    "candidate_320": {
+      "builder": "fasterrcnn_mobilenet_v3_large_320_fpn",
+      "weights": "FasterRCNN_MobileNet_V3_Large_320_FPN_Weights.COCO_V1",
+      "url": "https://download.pytorch.org/models/fasterrcnn_mobilenet_v3_large_320_fpn-907ea3f9.pth",
+      "sha256": "907ea3f91ff92242bc1baea8049276a3e76bca48ce7560bd268cc029f37977b5",
+      "torchvision_reported_box_map": 22.8
+    }
+  }
+}

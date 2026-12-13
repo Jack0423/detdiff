@@ -98,3 +98,13 @@ are owner-only (B1 GitHub, B2 PyPI, GitHub settings) and T12 (absolute README im
 All round-1 fixes verified. Remaining P2 (pycocotools source cell, PRODUCT install wording) fixed after review.
 **Verdict: no release-blocking P0/P1.** CI green on ubuntu/macOS/windows (run 49105151271).
 Also found by CI before review: CLI crash on Windows cp1252 consoles (fixed e9ef69a); ubuntu-latest lacks Python 3.9.
+
+## A2-1 — 2026-12-13 — Codex challenge: C1 case-study design and growth measurement (product review)
+| # | Sev | Challenge | Resolution |
+|---|---|---|---|
+| 1 | P1 | C1 is not "new" (torchvision already publishes 32.8 vs 22.8 mAP); value is *which* objects and the latency trade | Framed as a deployment swap; p50/p95 batch-1 CPU latency with fixed threads |
+| 2 | P2 | Stronger follow-up: same `yolo11n` as `.pt` vs FP32 ONNX (cf. ultralytics#26269) | Adopted as C2 (also verifies the Ultralytics guide); INT8 deferred |
+| 3 | P1 | Fixture licensing: credit COCO, CC BY 4.0, describe filtering; no image pixels distributed | Adopted (gt.json `info`, case-study doc); report screenshots of COCO images not published |
+| 4 | P1 | First-by-id sampling, no uncertainty | Seeded random 500 images, frozen manifest; per-class support; paired bootstrap CIs; threshold sensitivity |
+| 5 | P2 | Growth metrics limits (14-day traffic, PyPI mirrors); drop 200-visitor rule | Adopted in GROWTH.md |
+| 6 | P2 | Search Console / page analytics to measure indexing | Not adopted: needs owner Google account or third-party tracking; use GitHub referrers instead |

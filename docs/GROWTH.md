@@ -28,8 +28,12 @@ Low stars/feedback alone cannot tell "not seen" from "seen but not valuable". Th
 | Tried | PyPI downloads net of CI mirrors; `detdiff demo` mentions; issues | first-run friction |
 | Valued | repeat use, feedback forms, issues asking for more, stars after trying | product value |
 Experiments are chosen to move one stage at a time (e.g. a new indexable case study raises "seen" without changing the
-product; a README rewrite targets "understood" with constant traffic). With fewer than ~200 unique visitors in a
-period, no conclusion about value is drawn — only about visibility.
+product; a README rewrite targets "understood" with constant traffic).
+Measurement limits (Codex A2-1): GitHub traffic keeps only 14 days and top-10 paths/referrers → snapshot weekly into
+the table below; it cannot attribute README→demo conversion. PyPI downloads include mirrors and CI and say nothing
+about humans or repeat use. No page analytics or Search Console (would need owner accounts / third-party tracking).
+So "valued" is judged only from explicit signals: feedback-form reports, issues, stars after a tried run, external
+links. Sparse observations leave "value" unresolved rather than proving either hypothesis.
 
 ## Prepared but not posted
 Nothing posted outside the repository. The agent does not post to Show HN, Reddit or other projects' issues

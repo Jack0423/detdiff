@@ -4,19 +4,19 @@
 - B3 Show HN / Reddit posts in the owner's own words — welcome but not required; growth must not depend on it.
 
 ## Ready — Amendment A2 priorities (highest first)
-1. [ ] **C1 Real-model case study** — torchvision COCO-pretrained detectors on a COCO val2017 subset (annotations
-   CC BY 4.0; images downloaded at run time, not redistributed); scenario: a realistic deployment change; one
-   script reproduces predictions → `detdiff compare`; published as an indexable doc with real numbers.
-   Done when: script runs from a clean venv, numbers in the doc come from that run, regression test covers it.
-2. [ ] **C2 Verify the Ultralytics guide** — run the documented `save_json` flow with an official checkpoint in an
+0. [ ] **U2 Class ranking by support** (evidence: C1 — terminal/Markdown "largest per-class recall drops" was topped by
+   classes with 4–7 GT). Rank only classes with enough GT (default ≥ 10, flag to change), show GT count in terminal,
+   note how many small classes were skipped; JSON/HTML/gates unchanged. Branch + PR + Codex review; ship in 0.1.1.
+1. [ ] **C2 Verify the Ultralytics guide** — run the documented `save_json` flow with an official checkpoint in an
    isolated venv; fix the guide; remove "untested". Done when: every command in the guide was executed.
-3. [ ] **E1 Evidence review: YOLO txt importer / exporters / GitHub Action** — count concrete demand (competitor
+2. [ ] **E1 Evidence review: YOLO txt importer / exporters / GitHub Action** — count concrete demand (competitor
    issues, discussions) and friction measured in C1/C2; Codex challenges; decide build/skip per item (DECISIONS).
 4. [ ] **U1 First-run UX + listing** — README/PyPI metadata vs actual features, keywords, project URLs, demo.
 5. [ ] **G6 Weekly metrics** (stars, forks, views, referrers, clones, PyPI downloads, feedback) + **G7 triage**.
 6. [ ] **R1 Competitor & user-problem research** — FiftyOne, TIDE, Ultralytics, supervision, MMDetection issues.
 
 ## Done
+- [x] C1 real-model case study: docs/case-studies/torchvision-mobilenet-800-vs-320.md, fixture + 5 CI tests, AP = pycocotools (2026-12-13)
 - [x] B2 PyPI: detdiff 0.1.0 published via trusted publishing (owner-approved); clean installs py3.9/3.11 verified (2026-12-13)
 - [x] B1 GitHub repo Jack0423/detdiff public; CI green on ubuntu/macOS/windows; Pages demo; rulesets (2026-12-13)
 - [x] T12 absolute README image URLs; T11 v0.1.0 GitHub release (PyPI pending B2) (2026-12-13)

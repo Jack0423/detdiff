@@ -2,8 +2,8 @@ PY ?= .venv/bin/python
 .PHONY: check test lint type build demo
 check: lint type test
 lint:
-	$(PY) -m ruff check src tests
-	$(PY) -m ruff format --check src tests
+	$(PY) -m ruff check src tests examples
+	$(PY) -m ruff format --check src tests examples
 type:
 	$(PY) -m mypy
 test:

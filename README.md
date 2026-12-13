@@ -7,7 +7,9 @@ exactly which **images, objects and classes got worse** — then fail CI when it
 [![Python](https://img.shields.io/pypi/pyversions/detdiff)](https://pypi.org/project/detdiff/)
 [![CI](https://github.com/Jack0423/detdiff/actions/workflows/ci.yml/badge.svg)](https://github.com/Jack0423/detdiff/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-**[Live demo report](https://jack0423.github.io/detdiff/)** (synthetic data, opens in your browser)
+**[Live demo report](https://jack0423.github.io/detdiff/)** (synthetic data, opens in your browser) ·
+**[Real-model case study](docs/case-studies/torchvision-mobilenet-800-vs-320.md)**: a 3× faster torchvision detector on
+500 COCO images keeps large objects but loses 305 of 1,524 small ones — numbers re-checked in CI.
 
 ![detdiff report: mAP improved while one class regressed](https://raw.githubusercontent.com/Jack0423/detdiff/main/docs/assets/report-summary.jpg)
 

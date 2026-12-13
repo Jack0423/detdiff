@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+- Docs: real-model case study (torchvision Faster R-CNN MobileNetV3 800 px vs 320 px, 500 COCO val2017 images),
+  with a reproducible script, committed predictions and a CI test that re-checks every quoted number.
+- Packaging: project URLs and keywords on PyPI.
+
 ## [0.1.0] — 2026-12-13
 - `detdiff compare`: baseline vs candidate COCO results, with or without ground truth.
 - COCO-compatible matching; AP@50 and mAP@50:95 matching pycocotools exactly.
