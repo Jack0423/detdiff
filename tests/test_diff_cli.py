@@ -286,3 +286,59 @@ def test_nan_width_and_missing_score(tmp_path):
 
 def test_image_href_rejects_nul(tmp_path):
     assert image_href(tmp_path / "r.html", tmp_path, "a\x00b.jpg") is None
+
+
+# ---------- regressions from Codex review R4 ----------
+
+
+def test_long_augmenting_path_does_not_recurse():
+    n = 1100  # longer than the default recursion limit (1000)
+    base = [P(1, 1, 4 * i, 0, w=12, h=12, uid=i) for i in range(n)]
+    cand = [P(1, 1, 4 * (i + 1), 0, w=12, h=12, uid=i) for i in range(n)]
+    r = compare(dataset_from_predictions(base, cand), base, cand)
+    assert r["overall"]["stable"] == n
+
+
+def test_operating_point_counts_huge_unmatched_box_as_fp():
+    gts = [G(1, 1, 0, 0)]
+    r = compare(
+        ds_with(gts, cats=(1,), imgs=(1,)), [P(1, 1, 0, 0)], [P(1, 1, 0, 0), P(1, 1, 0, 0, 0.8, 100001, 100001, 1)]
+    )
+    assert r["overall"]["cand_fp"] == 1
+    assert not evaluate(r, Gates(max_regressed_images=0))[0]["passed"]
+
+
+def test_tolerance_does_not_hide_real_excess():
+    gts = [G(1, 1, 20 * k, 0, uid=k) for k in range(10)]
+    r = compare(
+        ds_with(gts, cats=(1,), imgs=(1,)),
+        [P(1, 1, 20 * k, 0, uid=k) for k in range(8)],
+        [P(1, 1, 20 * k, 0, uid=k) for k in range(7)],
+    )
+    assert not evaluate(r, Gates(max_recall_drop=0.0999999995))[0]["passed"]
+
+
+def test_pairing_is_maximum_on_random_graphs():
+    import itertools
+    import random
+
+    from visiondiff.diff import _pair_greedy
+    from visiondiff.matching import plain_iou
+
+    rng = random.Random(0)
+    for _ in range(300):
+        a = [P(1, 1, rng.randint(0, 12), 0, w=12, h=12, uid=i) for i in range(rng.randint(0, 5))]
+        b = [P(1, 1, rng.randint(0, 12), 0, w=12, h=12, uid=i) for i in range(rng.randint(0, 5))]
+        pairs, ua, ub = _pair_greedy(a, b, 0.5)
+        best = 0
+        for k in range(min(len(a), len(b)), 0, -1):
+            if any(
+                all(plain_iou(a[i], b[j]) >= 0.5 for i, j in zip(ia, jb))
+                for ia in itertools.combinations(range(len(a)), k)
+                for jb in itertools.permutations(range(len(b)), k)
+            ):
+                best = k
+                break
+        assert len(pairs) == best
+        assert len(pairs) + len(ua) == len(a) and len(pairs) + len(ub) == len(b)
+        assert all(o >= 0.5 for _, _, o in pairs)

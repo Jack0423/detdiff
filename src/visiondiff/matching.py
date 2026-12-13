@@ -66,8 +66,9 @@ def match_image(
 ) -> list[Match]:
     """Match the detections of one (image, category) against its ground truth.
 
-    ``coco_clamp`` caps the threshold at ``1 - 1e-10`` like COCOeval (used for AP); the operating point uses
-    the user's threshold exactly.
+    ``coco_clamp`` enables two COCOeval quirks used for AP parity: the threshold is capped at ``1 - 1e-10`` and
+    unmatched detections with area > 1e10 are ignored. The operating point (``coco_clamp=False``) uses the user's
+    threshold exactly and counts every unmatched detection as a false positive.
     """
     gts = sorted(gts, key=lambda g: g.ignore)
     dets = sort_dets(dets, max_dets)
@@ -90,7 +91,7 @@ def match_image(
             m_iou = o
         if m == -1:
             # COCOeval also ignores unmatched detections whose area is outside the "all" range.
-            out.append(Match(d, "ignored" if not 0 <= d.area <= COCO_AREA_MAX else "fp"))
+            out.append(Match(d, "ignored" if coco_clamp and not 0 <= d.area <= COCO_AREA_MAX else "fp"))
             continue
         if not gts[m].iscrowd:
             taken[m] = True

@@ -1,4 +1,4 @@
-"""Regression gates for CI. Limits are absolute drops on a 0-1 scale; a gate fails when drop > limit (+1e-9)."""
+"""Regression gates for CI. Limits are absolute drops on a 0-1 scale; a gate fails when drop > limit (+1e-12 float tolerance)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import Any
 
 from .io import InputError
 
-TOL = 1e-9  # float tolerance: a drop counts as exceeding the limit only if drop > limit + TOL
+TOL = 1e-12  # float tolerance: a drop counts as exceeding the limit only if drop > limit + TOL
 
 
 @dataclass

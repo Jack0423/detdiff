@@ -62,19 +62,36 @@ def _pair_greedy(a: list[Box], b: list[Box], thr: float) -> tuple[list[tuple[Box
         if i not in match_a and j not in match_b:
             match_a[i], match_b[j] = j, i
 
-    def augment(i: int, seen: set[int]) -> bool:
-        for _, j in adj[i]:
+    def augment(root: int) -> None:
+        """Iterative DFS for an augmenting path from unmatched ``root`` (no recursion limit)."""
+        seen: set[int] = set()
+        stack: list[tuple[int, int]] = [(root, 0)]  # (a-node, next edge index)
+        via: list[int] = []  # b-node taken to reach stack[k + 1]
+        while stack:
+            i, k = stack[-1]
+            if k >= len(adj[i]):
+                stack.pop()
+                if via:
+                    via.pop()
+                continue
+            stack[-1] = (i, k + 1)
+            j = adj[i][k][1]
             if j in seen:
                 continue
             seen.add(j)
-            if j not in match_b or augment(match_b[j], seen):
-                match_a[i], match_b[j] = j, i
-                return True
-        return False
+            if j in match_b:
+                via.append(j)
+                stack.append((match_b[j], 0))
+                continue
+            # free b-node found: flip the path
+            path_b = [*via, j]
+            for (ai, _), bj in zip(stack, path_b):
+                match_a[ai], match_b[bj] = bj, ai
+            return
 
     for i in range(len(a)):
         if i not in match_a and adj[i]:
-            augment(i, set())
+            augment(i)
     pairs = [(a[i], b[j], plain_iou(a[i], b[j])) for i, j in sorted(match_a.items())]
     return pairs, [x for i, x in enumerate(a) if i not in match_a], [y for j, y in enumerate(b) if j not in match_b]
 

@@ -26,7 +26,7 @@ Codex ran the parity check in memory (sandbox blocked temp files for some tests)
 |---|---|---|---|---|
 | 1 | P1 | AP ignored COCO area-range ignore rules (huge boxes, GT `area`) | Fixed: `Box.ignore`, unmatched out-of-range dets ignored | `test_huge_unmatched_detection_is_ignored_like_cocoeval`, `test_ap_parity_with_area_field_and_huge_boxes` |
 | 2 | P1 | Greedy FP pairing not maximum → fake new/removed FPs | Fixed: greedy + augmenting paths (max cardinality) | `test_fp_pairing_maximizes_pairs` |
-| 3 | P1 | Drop exactly at limit failed by float error | Fixed: tolerance 1e-9 | `test_gate_exactly_at_limit_passes_despite_float_error` |
+| 3 | P1 | Drop exactly at limit failed by float error | Fixed: tolerance (tightened to 1e-12 in R4) | `test_gate_exactly_at_limit_passes_despite_float_error` |
 | 4 | P1 | Class gate silently skipped with no evaluable classes | Fixed: exit 2 | `test_class_gate_without_evaluable_classes_is_an_error` |
 | 5 | P1 | Missing `score` defaulted to 1.0; `iscrowd:"0"` truthy | Fixed: score required, iscrowd ∈ {0,1} | `test_more_invalid_gt`, `test_nan_width_and_missing_score` |
 | 6 | P2 | FP typing: duplicate before class confusion | Rejected: duplicate-first was R2's recommendation and matches TIDE-style intent; spec name aligned to `class_confusion` | — |
@@ -35,3 +35,12 @@ Codex ran the parity check in memory (sandbox blocked temp files for some tests)
 | 9 | P2 | NaN width / overflow bbox / NUL filename crash | Fixed: validated → exit 2 / no href | `test_nan_width_and_missing_score`, `test_more_invalid_gt`, `test_image_href_rejects_nul` |
 | 10 | P2 | `--embed-images` missing | Rejected for v0.1: deferred in D3; spec updated | — |
 Tests after fixes: 48 passed, coverage 97%.
+
+## R4 — 2026-12-13 — Re-review of R3 fixes (round 2, commit 4a4a8cd)
+Verified fixed: R3 #1, #3, #4, #5, #7, #8, #9. Codex accepted both rejections (#6, #10). #2 only partly: new issue below.
+| Sev | Finding | Fix | Test |
+|---|---|---|---|
+| P1 | Recursive augmenting path → `RecursionError` on long chains (1,010 boxes) | Iterative DFS | `test_long_augmenting_path_does_not_recurse`, brute-force `test_pairing_is_maximum_on_random_graphs` |
+| P1 | COCO "ignore huge unmatched det" rule leaked into the operating point → FP not counted, CI passed | Rule applies only to AP (`coco_clamp`) | `test_operating_point_counts_huge_unmatched_box_as_fp` |
+| P2 | Tolerance 1e-9 let a real excess pass (limit 0.0999999995) | Tolerance 1e-12 | `test_tolerance_does_not_hide_real_excess` |
+Tests: 52 passed, coverage 97%.

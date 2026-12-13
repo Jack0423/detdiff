@@ -150,7 +150,7 @@ if (GT) {
   for (const [k, m] of [["Recall", "recall"], ["Precision", "precision"], ["F1", "f1"], ["mAP@50:95", "ap"], ["AP@50", "ap50"]])
     $("cards").append(card(k, pct(O["cand_" + m]), `${pct(O["base_" + m])} → ${sgn(O["delta_" + m])}`, cls(O["delta_" + m])));
   $("cards").append(card("Objects lost", O.regressed, "TP → FN", O.regressed ? "bad" : "mut"), card("Objects gained", O.fixed, "FN → TP", O.fixed ? "good" : "mut"),
-    card("New false positives", O.new_fp, `${O.removed_fp} removed`, O.new_fp > O.removed_fp ? "bad" : "mut"), card("Images regressed", O.regressed_images, `${O.improved_images} improved`, O.regressed_images ? "bad" : "mut"));
+    card("New false positives", O.new_fp, `${O.removed_fp} removed`, "mut"), card("Images regressed", O.regressed_images, `${O.improved_images} improved`, "mut"));
 } else {
   $("cards").append(card("Stable detections", O.stable, "same class, IoU ≥ thr"), card("Disappeared", O.disappeared, "in baseline only", O.disappeared ? "warn" : "mut"),
     card("Appeared", O.appeared, "in candidate only", O.appeared ? "warn" : "mut"), card("Class changed", O.class_changed, "same box, other class", O.class_changed ? "warn" : "mut"),

@@ -3,7 +3,7 @@
 **Git diff for computer vision models.** Compare two versions of an object detector on the same images and see
 exactly which **images, objects and classes got worse** — then fail CI when it is too much.
 
-![VisionDiff report: mAP improved while one class regressed](docs/assets/report.png)
+![VisionDiff report: mAP improved while one class regressed](docs/assets/report-summary.jpg)
 
 Retraining, fine-tuning, INT8/FP16 quantization, ONNX/TensorRT export or a new architecture can raise mAP while
 quietly breaking one class or small objects. A single aggregate number will not show you that. VisionDiff will:
@@ -21,6 +21,12 @@ regression gates:
 ```
 <sub>Output of the built-in demo (`visiondiff demo`). The demo data and both "models" are synthetic, generated
 from a fixed seed to illustrate a quantization-style regression; no real model is involved.</sub>
+
+Every regressed image is one click away, with baseline and candidate side by side:
+
+![Per-image diff: lost objects and new false positives highlighted](docs/assets/report-images.jpg)
+
+<sub>Screenshots of the real report produced by `visiondiff demo` (synthetic data).</sub>
 
 ## Why VisionDiff
 
