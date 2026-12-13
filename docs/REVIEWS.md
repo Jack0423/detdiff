@@ -10,3 +10,28 @@ Each entry: scope · commit · findings (severity, evidence) · resolution · te
 - P2 commit vs. state-update ordering → Accepted: state docs go in the same final commit.
 - P2 age-only lock staleness → Accepted: lock stores PID; runs hard-limited to 2h; stale only if >3h and PID dead. `docs/AUTOMATION.md` to be written with the scheduler.
 - Decision: collaboration channel verified working (submit → result → feedback handled).
+
+## R2 — 2026-12-13 — Market research + MVP spec (commit ea3d959)
+- P2 a cited YOLOv5 issue did not contain the quoted mAP numbers → Accepted: citation reworded (it is a user report link only).
+- P2 defer image embedding; add exporter walkthroughs → Accepted (D3; walkthroughs in v0.2).
+- P1 matching tie-breaks undocumented → Accepted: normative rules in ARCHITECTURE.md.
+- P1 FP diff must be one-to-one → Accepted. P2 FP typing order / crowd exclusion → Accepted.
+- P1 crowd semantics (intersection / det area, many dets) → Accepted. P1 AP: max-dets cap + COCOeval parity tests → Accepted.
+- P2 no-GT class_changed needs cross-class residual pairing → Accepted; manifest → documented limitation.
+- P1 CI contract (absolute drops, strict >, exit 2 for unavailable) → Accepted.
+
+## R3 — 2026-12-13 — Core algorithms (commit 99e00e7)
+Codex ran the parity check in memory (sandbox blocked temp files for some tests).
+| # | Sev | Finding | Verdict / fix | Regression test |
+|---|---|---|---|---|
+| 1 | P1 | AP ignored COCO area-range ignore rules (huge boxes, GT `area`) | Fixed: `Box.ignore`, unmatched out-of-range dets ignored | `test_huge_unmatched_detection_is_ignored_like_cocoeval`, `test_ap_parity_with_area_field_and_huge_boxes` |
+| 2 | P1 | Greedy FP pairing not maximum → fake new/removed FPs | Fixed: greedy + augmenting paths (max cardinality) | `test_fp_pairing_maximizes_pairs` |
+| 3 | P1 | Drop exactly at limit failed by float error | Fixed: tolerance 1e-9 | `test_gate_exactly_at_limit_passes_despite_float_error` |
+| 4 | P1 | Class gate silently skipped with no evaluable classes | Fixed: exit 2 | `test_class_gate_without_evaluable_classes_is_an_error` |
+| 5 | P1 | Missing `score` defaulted to 1.0; `iscrowd:"0"` truthy | Fixed: score required, iscrowd ∈ {0,1} | `test_more_invalid_gt`, `test_nan_width_and_missing_score` |
+| 6 | P2 | FP typing: duplicate before class confusion | Rejected: duplicate-first was R2's recommendation and matches TIDE-style intent; spec name aligned to `class_confusion` | — |
+| 7 | P2 | `--iou 1` clamped below 1 at operating point | Fixed: clamp only for AP | `test_operating_point_iou_one_is_exact` |
+| 8 | P2 | Python API duplicate uids double-count | Fixed: GT identity = dataset position | `test_duplicate_uids_from_python_api_do_not_double_count` |
+| 9 | P2 | NaN width / overflow bbox / NUL filename crash | Fixed: validated → exit 2 / no href | `test_nan_width_and_missing_score`, `test_more_invalid_gt`, `test_image_href_rejects_nul` |
+| 10 | P2 | `--embed-images` missing | Rejected for v0.1: deferred in D3; spec updated | — |
+Tests after fixes: 48 passed, coverage 97%.

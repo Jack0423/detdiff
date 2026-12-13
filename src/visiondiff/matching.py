@@ -19,7 +19,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from .io import Box
+from .io import COCO_AREA_MAX, Box
 
 EPS = 2.220446049250313e-16  # np.spacing(1), used by COCOeval in precision
 REC_THRS = [i * 0.01 for i in range(101)]  # == np.linspace(0, 1, 101)
@@ -61,20 +61,26 @@ def sort_dets(dets: Iterable[Box], max_dets: int | None) -> list[Box]:
     return out[:max_dets] if max_dets is not None else out
 
 
-def match_image(gts: list[Box], dets: list[Box], thr: float, max_dets: int | None = 100) -> list[Match]:
-    """Match the detections of one (image, category) against its ground truth."""
-    gts = sorted(gts, key=lambda g: g.iscrowd)
+def match_image(
+    gts: list[Box], dets: list[Box], thr: float, max_dets: int | None = 100, coco_clamp: bool = True
+) -> list[Match]:
+    """Match the detections of one (image, category) against its ground truth.
+
+    ``coco_clamp`` caps the threshold at ``1 - 1e-10`` like COCOeval (used for AP); the operating point uses
+    the user's threshold exactly.
+    """
+    gts = sorted(gts, key=lambda g: g.ignore)
     dets = sort_dets(dets, max_dets)
     taken = [False] * len(gts)
     out: list[Match] = []
     for d in dets:
-        best_iou = min(thr, 1 - 1e-10)
+        best_iou = min(thr, 1 - 1e-10) if coco_clamp else thr
         m = -1
         m_iou = 0.0
         for gi, g in enumerate(gts):
             if taken[gi] and not g.iscrowd:
                 continue
-            if m > -1 and not gts[m].iscrowd and g.iscrowd:
+            if m > -1 and not gts[m].ignore and g.ignore:
                 break
             o = iou(d, g)
             if o < best_iou:
@@ -83,12 +89,12 @@ def match_image(gts: list[Box], dets: list[Box], thr: float, max_dets: int | Non
             m = gi
             m_iou = o
         if m == -1:
-            out.append(Match(d, "fp"))
-        elif gts[m].iscrowd:
-            out.append(Match(d, "ignored", gts[m], m_iou))
-        else:
+            # COCOeval also ignores unmatched detections whose area is outside the "all" range.
+            out.append(Match(d, "ignored" if not 0 <= d.area <= COCO_AREA_MAX else "fp"))
+            continue
+        if not gts[m].iscrowd:
             taken[m] = True
-            out.append(Match(d, "tp", gts[m], m_iou))
+        out.append(Match(d, "ignored" if gts[m].ignore else "tp", gts[m], m_iou))
     return out
 
 
@@ -119,7 +125,7 @@ def average_precision(
     imgs = sorted(set(image_ids), key=_id_key)
     result: dict[Any, list[float | None]] = {}
     for cat in categories:
-        npos = sum(1 for (i, c), bs in gt_g.items() if c == cat for b in bs if not b.iscrowd)
+        npos = sum(1 for (i, c), bs in gt_g.items() if c == cat for b in bs if not b.ignore)
         aps: list[float | None] = []
         for thr in thresholds:
             if npos == 0:

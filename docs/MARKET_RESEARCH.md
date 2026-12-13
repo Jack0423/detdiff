@@ -9,7 +9,7 @@ All sources checked 2026-12-13 via web search. Star counts deliberately not used
 | Quantization affects detector classes unevenly; some class groups are much more sensitive → aggregate mAP hides per-class regressions | arXiv 2407.03442 (DETR quantization) https://arxiv.org/html/2407.03442v1 |
 | Static INT8 TensorRT YOLO engines lose ~3–7% mAP50-95 on clean data | arXiv 2508.19600 https://arxiv.org/abs/2508.19600v1 |
 | Box regression is especially fragile under full quantization | Reg-PTQ, CVPR 2024 https://openaccess.thecvf.com/content/CVPR2024/papers/Ding_Reg-PTQ_Regression-specialized_Post-training_Quantization_for_Fully_Quantized_Object_Detector_CVPR_2024_paper.pdf |
-| Users report INT8 export accuracy gaps (e.g. 37.4 → 32.2 mAP) with no per-image diagnosis path | https://github.com/ultralytics/yolov5/issues/10084 ; Ultralytics INT8 calibration post https://www.ultralytics.com/blog/yolo-tensorrt-int8-entropy-calibration |
+| Users report INT8 export accuracy problems; threads discuss aggregate numbers only, no per-image diagnosis path | https://github.com/ultralytics/yolov5/issues/10084 ; Ultralytics INT8 calibration post https://www.ultralytics.com/blog/yolo-tensorrt-int8-entropy-calibration |
 | INT8 outputs differ across CPU instruction sets in CI (ORT VNNI) → regression checks need tolerances | https://github.com/onnx/models/pull/521 |
 | A vendor publishes guidance on "CV regression testing" (demand signal for the workflow) | https://roboflow.com/blog/computer-vision-regression-testing |
 | Direct two-model comparison is an active 2026 research topic (CVPR-W 2026); authors note FP-side comparison is "left as future work" | DnD, arXiv 2606.07503 https://arxiv.org/abs/2606.07503 , code https://github.com/JohannesTheo/differences-in-detection |

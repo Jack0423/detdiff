@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from . import __version__
@@ -40,23 +40,43 @@ def _mean(xs: list[float | None]) -> float | None:
 
 
 def _pair_greedy(a: list[Box], b: list[Box], thr: float) -> tuple[list[tuple[Box, Box, float]], list[Box], list[Box]]:
-    """One-to-one pairing by descending IoU (>= thr). Deterministic tie-break on source order."""
+    """One-to-one pairing with IoU >= thr that maximizes the number of pairs.
+
+    Starts from a greedy matching by descending IoU (ties: source order), then adds augmenting paths
+    (Kuhn's algorithm, edges tried in descending IoU) so no pair that could exist is reported as new/removed.
+    """
+    adj: list[list[tuple[float, int]]] = [[] for _ in a]
     cands = []
     for i, x in enumerate(a):
         for j, y in enumerate(b):
             o = plain_iou(x, y)
             if o >= thr:
                 cands.append((-o, i, j))
+                adj[i].append((-o, j))
+    for row in adj:
+        row.sort()
     cands.sort()
-    ua, ub = set(), set()
-    pairs = []
-    for neg, i, j in cands:
-        if i in ua or j in ub:
-            continue
-        ua.add(i)
-        ub.add(j)
-        pairs.append((a[i], b[j], -neg))
-    return pairs, [x for i, x in enumerate(a) if i not in ua], [y for j, y in enumerate(b) if j not in ub]
+    match_a: dict[int, int] = {}
+    match_b: dict[int, int] = {}
+    for _, i, j in cands:
+        if i not in match_a and j not in match_b:
+            match_a[i], match_b[j] = j, i
+
+    def augment(i: int, seen: set[int]) -> bool:
+        for _, j in adj[i]:
+            if j in seen:
+                continue
+            seen.add(j)
+            if j not in match_b or augment(match_b[j], seen):
+                match_a[i], match_b[j] = j, i
+                return True
+        return False
+
+    for i in range(len(a)):
+        if i not in match_a and adj[i]:
+            augment(i, set())
+    pairs = [(a[i], b[j], plain_iou(a[i], b[j])) for i, j in sorted(match_a.items())]
+    return pairs, [x for i, x in enumerate(a) if i not in match_a], [y for j, y in enumerate(b) if j not in match_b]
 
 
 def _box_json(b: Box, **extra: Any) -> dict[str, Any]:
@@ -67,8 +87,8 @@ def _box_json(b: Box, **extra: Any) -> dict[str, Any]:
 
 def _fp_type(d: Box, gts_img: list[Box], matched_gt_uids: set[int], thr: float) -> str:
     """Classify a false positive (duplicate > class confusion > localization > background)."""
-    same = [g for g in gts_img if not g.iscrowd and g.category_id == d.category_id]
-    other = [g for g in gts_img if not g.iscrowd and g.category_id != d.category_id]
+    same = [g for g in gts_img if not g.ignore and g.category_id == d.category_id]
+    other = [g for g in gts_img if not g.ignore and g.category_id != d.category_id]
     if any(g.uid in matched_gt_uids and iou(d, g) >= thr for g in same):
         return "duplicate"
     if any(iou(d, g) >= thr for g in other):
@@ -83,15 +103,13 @@ def _run_model(ds: Dataset, preds: list[Box], s: Settings) -> dict[str, Any]:
     gt_g, dt_g = group(ds.annotations), group(kept)
     matches: list[Match] = []
     for key in set(gt_g) | set(dt_g):
-        matches.extend(match_image(gt_g.get(key, []), dt_g.get(key, []), s.iou, s.max_dets))
+        matches.extend(match_image(gt_g.get(key, []), dt_g.get(key, []), s.iou, s.max_dets, coco_clamp=False))
     gt_hit = {m.gt.uid: m for m in matches if m.kind == "tp" and m.gt is not None}
     gts_by_img: dict[Any, list[Box]] = defaultdict(list)
     for g in ds.annotations:
         gts_by_img[g.image_id].append(g)
-    fps = []
-    for m in matches:
-        if m.kind == "fp":
-            fps.append((m.det, _fp_type(m.det, gts_by_img[m.det.image_id], set(gt_hit), s.iou)))
+    hit_uids = set(gt_hit)
+    fps = [(m.det, _fp_type(m.det, gts_by_img[m.det.image_id], hit_uids, s.iou)) for m in matches if m.kind == "fp"]
     return {"gt_hit": gt_hit, "fps": fps, "kept": kept, "ignored": sum(m.kind == "ignored" for m in matches)}
 
 
@@ -99,8 +117,10 @@ def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Se
     s = settings or Settings()
     if not ds.has_gt:
         return compare_without_gt(ds, baseline, candidate, s)
+    # GT identity is the position in the dataset, whatever uids a caller of the Python API supplied.
+    ds = Dataset(ds.images, ds.categories, [replace(g, uid=i) for i, g in enumerate(ds.annotations)], True)
     base, cand = _run_model(ds, baseline, s), _run_model(ds, candidate, s)
-    regular = [g for g in ds.annotations if not g.iscrowd]
+    regular = [g for g in ds.annotations if not g.ignore]
 
     cats = list(ds.categories)
     extra_cats = sorted({p.category_id for p in baseline + candidate} - set(cats), key=lambda v: (type(v).__name__, v))
@@ -251,7 +271,9 @@ def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Se
             "positives at the operating point and are excluded from AP (as in COCOeval)."
         )
     if base["ignored"] or cand["ignored"]:
-        warnings.append("Some detections matched crowd regions and were ignored (neither TP nor FP).")
+        warnings.append(
+            "Some detections were ignored (matched a crowd region or an ignored GT box): neither TP nor FP."
+        )
     return {
         "tool": "visiondiff",
         "version": __version__,

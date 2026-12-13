@@ -154,3 +154,58 @@ def test_ap_matches_pycocotools(seed, tmp_path, capsys):
     # overall mAP@50:95 equals COCO stats[0]
     vals = [v for c in ours.values() for v in c if v is not None]
     assert sum(vals) / len(vals) == pytest.approx(ev.stats[0], abs=1e-12)
+
+
+# ---------- regressions from Codex review R3 ----------
+
+
+def test_huge_unmatched_detection_is_ignored_like_cocoeval():
+    gt = [B(0, 0, 10, 10, uid=0)]
+    dets = [B(0, 0, 100001, 100001, 0.9), B(0, 0, 10, 10, 0.8)]
+    assert average_precision(gt, dets, [1], [1], [0.5])[1] == [pytest.approx(1.0)]
+
+
+def test_gt_area_out_of_range_is_ignored():
+    gts = [Box(1, 1, 0, 0, 10, 10, 1.0, False, 0, ignore=True), B(50, 50, 10, 10, uid=1)]
+    m = match_image(gts, [B(0, 0, 10, 10, 0.9)], 0.5)
+    assert m[0].kind == "ignored"
+
+
+def test_operating_point_iou_one_is_exact():
+    gt = [B(0, 0, 12, 12)]
+    d = [B(0, 0, 12, 12.0000000006)]
+    assert match_image(gt, d, 1.0, coco_clamp=False)[0].kind == "fp"
+    assert match_image(gt, d, 1.0)[0].kind == "tp"  # COCOeval clamps to 1 - 1e-10
+
+
+def test_ap_parity_with_area_field_and_huge_boxes(tmp_path, capsys):
+    pycoco = pytest.importorskip("pycocotools.cocoeval")
+    from pycocotools.coco import COCO
+
+    gt_json = {
+        "images": [{"id": 1, "width": 10, "height": 10}],
+        "categories": [{"id": 1, "name": "a"}],
+        "annotations": [
+            {"id": 1, "image_id": 1, "category_id": 1, "bbox": [0, 0, 10, 10], "area": 100, "iscrowd": 0},
+            {"id": 2, "image_id": 1, "category_id": 1, "bbox": [50, 50, 10, 10], "area": 2e10, "iscrowd": 0},
+        ],
+    }
+    dets = [
+        {"image_id": 1, "category_id": 1, "bbox": [0, 0, 100001, 100001], "score": 0.9},
+        {"image_id": 1, "category_id": 1, "bbox": [50, 50, 10, 10], "score": 0.85},
+        {"image_id": 1, "category_id": 1, "bbox": [0, 0, 10, 10], "score": 0.8},
+    ]
+    gp = tmp_path / "gt.json"
+    gp.write_text(json.dumps(gt_json))
+    from visiondiff.io import load_ground_truth
+
+    coco_gt = COCO(str(gp))
+    ev = pycoco.COCOeval(coco_gt, coco_gt.loadRes(dets), "bbox")
+    ev.evaluate()
+    ev.accumulate()
+    ev.summarize()
+    capsys.readouterr()
+    ds = load_ground_truth(gp)
+    ours_d = [Box(1, 1, *d["bbox"], d["score"], False, k) for k, d in enumerate(dets)]
+    ours = average_precision(ds.annotations, ours_d, [1], [1], IOU_THRS_COCO)
+    assert sum(ours[1]) / 10 == pytest.approx(ev.stats[0], abs=1e-12)

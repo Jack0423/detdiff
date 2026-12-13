@@ -1,0 +1,19 @@
+# Decisions
+
+## D1 — 2026-12-13 — Keep the VisionDiff direction, narrow positioning
+Evidence: docs/MARKET_RESEARCH.md. Alternatives considered: FiftyOne plugin (ties us to a heavy platform, smaller
+reach outside its users), generic ML regression framework (too broad, crowded). Chosen: zero-dependency CLI on
+prediction files + offline report + CI gates. Weakest point: no direct user-voice evidence yet → validate post-release.
+
+## D2 — 2026-12-13 — Zero runtime dependencies, pure Python
+Fast install in CI, no NumPy/ABI issues, easy audit. Cost: slower on very large datasets — revisit with a benchmark
+if users report it. AP parity with pycocotools is enforced in tests.
+
+## D3 — 2026-12-13 — Codex spec review (R2) outcomes
+Accepted: one-to-one FP pairing, duplicate-first FP typing, COCO crowd semantics, max-dets cap + COCOeval parity,
+strict `>` gates on absolute drops, exit 2 for unavailable metrics / GT-only gates. Deferred: `--embed-images`
+(dropped from v0.1), exporter walkthroughs (v0.2). No disagreements.
+
+## D4 — 2026-12-13 — Demo uses synthetic data
+Avoids dataset/weight licensing issues (COCO images have mixed Flickr licenses; Ultralytics weights are AGPL).
+Clearly labelled as simulated everywhere it appears.

@@ -26,6 +26,11 @@ class Box:
     score: float = 1.0
     iscrowd: bool = False
     uid: int = -1  # stable index within its source file
+    ignore: bool = False  # COCO "gtIgnore": crowd, or GT area outside COCO's "all" range
+
+    def __post_init__(self) -> None:
+        if self.iscrowd and not self.ignore:
+            object.__setattr__(self, "ignore", True)
 
     @property
     def area(self) -> float:
@@ -59,7 +64,10 @@ def _read_json(path: str | Path) -> Any:
 def _num(v: Any, what: str) -> float:
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         raise InputError(f"{what} must be a number, got {v!r}")
-    f = float(v)
+    try:
+        f = float(v)
+    except OverflowError as e:
+        raise InputError(f"{what} is out of range") from e
     if not math.isfinite(f):
         raise InputError(f"{what} must be finite, got {v!r}")
     return f
@@ -72,6 +80,18 @@ def _bbox(raw: Any, where: str) -> tuple[float, float, float, float]:
     if w < 0 or h < 0:
         raise InputError(f"{where}: bbox width/height must be >= 0, got {raw!r}")
     return x, y, w, h
+
+
+def _opt_size(v: Any, what: str) -> float | None:
+    if v is None:
+        return None
+    f = _num(v, what)
+    if f < 0:
+        raise InputError(f"{what} must be >= 0")
+    return f
+
+
+COCO_AREA_MAX = 1e10  # COCOeval area range "all" is [0, 1e5 ** 2]
 
 
 def _hashable_id(v: Any, where: str) -> Any:
@@ -96,8 +116,8 @@ def load_ground_truth(path: str | Path) -> Dataset:
             raise InputError(f"{path}: duplicate image id {iid!r}")
         ds.images[iid] = {
             "file_name": str(img.get("file_name", "")),
-            "width": img.get("width") if isinstance(img.get("width"), (int, float)) else None,
-            "height": img.get("height") if isinstance(img.get("height"), (int, float)) else None,
+            "width": _opt_size(img.get("width"), f"{path}: images[{i}].width"),
+            "height": _opt_size(img.get("height"), f"{path}: images[{i}].height"),
         }
     for i, cat in enumerate(data["categories"]):
         if not isinstance(cat, dict) or "id" not in cat:
@@ -118,7 +138,12 @@ def load_ground_truth(path: str | Path) -> Dataset:
         if cid not in ds.categories:
             raise InputError(f"{where}: unknown category_id {cid!r}")
         x, y, w, h = _bbox(ann["bbox"], where)
-        ds.annotations.append(Box(iid, cid, x, y, w, h, 1.0, bool(ann.get("iscrowd", 0)), uid=len(ds.annotations)))
+        crowd = ann.get("iscrowd", 0)
+        if crowd not in (0, 1) or isinstance(crowd, float):
+            raise InputError(f"{where}: 'iscrowd' must be 0 or 1, got {crowd!r}")
+        area = _num(ann["area"], f"{where}.area") if ann.get("area") is not None else w * h
+        ignore = bool(crowd) or not (0 <= area <= COCO_AREA_MAX)
+        ds.annotations.append(Box(iid, cid, x, y, w, h, 1.0, bool(crowd), len(ds.annotations), ignore))
     return ds
 
 
@@ -138,14 +163,14 @@ def load_predictions(path: str | Path, dataset: Dataset | None, label: str) -> l
         where = f"{path}: {label}[{i}]"
         if not isinstance(det, dict):
             raise InputError(f"{where} must be an object")
-        for key in ("image_id", "category_id", "bbox"):
+        for key in ("image_id", "category_id", "bbox", "score"):
             if key not in det:
                 raise InputError(f"{where} missing '{key}'")
         iid = _hashable_id(det["image_id"], f"{where}.image_id")
         if dataset is not None and dataset.has_gt and iid not in dataset.images:
             raise InputError(f"{where}: image_id {iid!r} is not in the ground truth")
         cid = _hashable_id(det["category_id"], f"{where}.category_id")
-        score = _num(det.get("score", 1.0), f"{where}.score")
+        score = _num(det["score"], f"{where}.score")
         x, y, w, h = _bbox(det["bbox"], where)
         out.append(Box(iid, cid, x, y, w, h, score, False, uid=i))
     return out

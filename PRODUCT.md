@@ -17,7 +17,7 @@ Task: 2D object detection (axis-aligned boxes).
 
 Inputs
 - Ground truth: COCO annotation JSON (optional — see "No-GT mode").
-- Baseline & candidate predictions: COCO results JSON (`[{image_id, category_id, bbox:[x,y,w,h], score}]`).
+- Baseline & candidate predictions: COCO results JSON (`[{image_id, category_id, bbox:[x,y,w,h], score}]`; `score` required).
 - Invalid input → clear error message and exit code 2 (bad JSON, missing keys, negative/NaN boxes, unknown image ids).
 
 Matching rules (documented in docs/ARCHITECTURE.md, hand-checkable tests)
@@ -29,7 +29,7 @@ Matching rules (documented in docs/ARCHITECTURE.md, hand-checkable tests)
 Diff outputs (with GT)
 - Per GT object: `fixed` (FN→TP), `regressed` (TP→FN), `both_hit`, `both_miss`; IoU change for `both_hit`.
 - Per FP: `new_fp` (candidate FP with no baseline FP of same class at IoU ≥ thr), `removed_fp` (symmetric).
-- FP sub-type: `cls_confusion` if it overlaps a GT of another class at IoU ≥ thr, else `background`.
+- FP type: `duplicate` → `class_confusion` → `localization` → `background` (rules in docs/ARCHITECTURE.md).
 - Metrics overall and per class for both models + delta: precision, recall, F1 at operating point; AP50 and
   AP50:95 (COCO 101-point, all scores, independent of `--conf`).
 - Per-image: lost TP, gained TP, new FP, removed FP, net = (gained TP + removed FP) − (lost TP + new FP);
@@ -46,7 +46,7 @@ Policy / CI
 
 Report
 - Single HTML file, works offline, no network requests; all user text escaped; data embedded as JSON.
-- Optional `--images DIR` to draw boxes over images (referenced relatively, or `--embed-images` inline).
+- Optional `--images DIR` to draw boxes over images (referenced relatively; inline embedding deferred, see D3).
 - `visiondiff demo` creates a synthetic, freely licensed demo dataset and report in < 1 minute.
 
 Out of scope for v0.1: segmentation/keypoints, running models, multi-model (>2) comparison, YOLO txt import

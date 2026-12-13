@@ -24,10 +24,12 @@ def image_href(report_path: Path, images_dir: Path, file_name: str) -> str | Non
     """Relative, percent-encoded URL from the report to an image, or None if it would escape images_dir."""
     if not file_name:
         return None
-    target = (images_dir / file_name).resolve()
+    if "\x00" in file_name:
+        return None
     try:
+        target = (images_dir / file_name).resolve()
         target.relative_to(images_dir.resolve())
-    except ValueError:
+    except (ValueError, OSError):
         return None
     rel = os.path.relpath(target, report_path.resolve().parent)
     return "/".join(quote(part) for part in Path(rel).as_posix().split("/"))

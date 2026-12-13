@@ -225,3 +225,64 @@ def test_image_href_cannot_escape_dir(tmp_path):
     assert image_href(rep, imgs, "../secret.png") is None
     assert image_href(rep, imgs, "a b#c.jpg") == "../imgs/a%20b%23c.jpg"
     assert image_href(rep, imgs, "javascript:alert(1)") == "../imgs/javascript%3Aalert%281%29"
+
+
+# ---------- regressions from Codex review R3 ----------
+
+
+def test_fp_pairing_maximizes_pairs():
+    # 12x12 FPs. baseline x=[4, 8], candidate x=[4, 0]. IoU(4,4)=1, IoU(8,4)=0.5, IoU(4,0)=0.5, IoU(8,0)=0.2.
+    # Greedy takes (4,4) and strands the rest; the maximum matching (4,0)+(8,4) pairs everything.
+    base = [P(1, 1, 4, 50, w=12, h=12, uid=0), P(1, 1, 8, 50, w=12, h=12, uid=1)]
+    cand = [P(1, 1, 4, 50, w=12, h=12, uid=0), P(1, 1, 0, 50, w=12, h=12, uid=1)]
+    r = compare(ds_with([], cats=(1,), imgs=(1,)), base, cand)
+    im = r["images"][0]
+    assert (im["new_fp"], im["removed_fp"]) == (0, 0)
+    assert r["overall"]["regressed_images"] == 0
+    nogt = compare(dataset_from_predictions(base, cand), base, cand)
+    assert nogt["overall"]["stable"] == 2 and nogt["overall"]["appeared"] == 0
+
+
+def test_gate_exactly_at_limit_passes_despite_float_error():
+    gts = [G(1, 1, 20 * k, 0, uid=k) for k in range(10)]
+    base = [P(1, 1, 20 * k, 0, uid=k) for k in range(8)]
+    cand = [P(1, 1, 20 * k, 0, uid=k) for k in range(7)]
+    r = compare(ds_with(gts, cats=(1,), imgs=(1,)), base, cand)
+    res = evaluate(r, Gates(max_recall_drop=0.1, max_class_recall_drop=0.1))
+    assert all(g["passed"] for g in res)
+
+
+def test_class_gate_without_evaluable_classes_is_an_error():
+    r = compare(ds_with([], cats=(1,), imgs=(1,)), [], [])
+    with pytest.raises(InputError):
+        evaluate(r, Gates(max_class_recall_drop=0.0))
+
+
+def test_duplicate_uids_from_python_api_do_not_double_count():
+    gts = [Box(1, 1, 0, 0, 10, 10), Box(1, 1, 50, 50, 10, 10)]  # both uid=-1
+    r = compare(ds_with(gts, cats=(1,), imgs=(1,)), [P(1, 1, 0, 0)], [])
+    assert (r["overall"]["base_tp"], r["overall"]["regressed"]) == (1, 1)
+
+
+@pytest.mark.parametrize(
+    "ann_patch",
+    [{"iscrowd": "0"}, {"iscrowd": 2}, {"bbox": [0, 0, 10**400, 1]}],
+)
+def test_more_invalid_gt(tmp_path, ann_patch):
+    bad = {**GT, "annotations": [{**GT["annotations"][0], **ann_patch}]}
+    with pytest.raises(InputError):
+        load_ground_truth(write(tmp_path, "gt.json", bad))
+
+
+def test_nan_width_and_missing_score(tmp_path):
+    with pytest.raises(InputError):
+        load_ground_truth(
+            write(tmp_path, "gt.json", '{"images":[{"id":1,"width":NaN}],"annotations":[],"categories":[]}')
+        )
+    ds = load_ground_truth(write(tmp_path, "gt.json", GT))
+    with pytest.raises(InputError):
+        load_predictions(write(tmp_path, "p.json", [{"image_id": 1, "category_id": 1, "bbox": [0, 0, 1, 1]}]), ds, "b")
+
+
+def test_image_href_rejects_nul(tmp_path):
+    assert image_href(tmp_path / "r.html", tmp_path, "a\x00b.jpg") is None

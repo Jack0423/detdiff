@@ -1,4 +1,4 @@
-"""Regression gates for CI. All limits are absolute drops on a 0-1 scale; a gate fails when drop > limit."""
+"""Regression gates for CI. Limits are absolute drops on a 0-1 scale; a gate fails when drop > limit (+1e-9)."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from .io import InputError
+
+TOL = 1e-9  # float tolerance: a drop counts as exceeding the limit only if drop > limit + TOL
 
 
 @dataclass
@@ -39,7 +41,7 @@ def evaluate(result: dict[str, Any], gates: Gates) -> list[dict[str, Any]]:
         if b is None or c is None:
             raise InputError(f"gate {name}: overall {metric} is unavailable (no detections or no ground truth)")
         d = b - c
-        out.append({"name": name, "limit": limit, "value": round(d, 6), "passed": not d > limit})
+        out.append({"name": name, "limit": limit, "value": round(d, 6), "passed": not d > limit + TOL})
 
     drop("max_recall_drop", "recall", gates.max_recall_drop)
     drop("max_precision_drop", "precision", gates.max_precision_drop)
@@ -52,14 +54,16 @@ def evaluate(result: dict[str, Any], gates: Gates) -> list[dict[str, Any]]:
             d = row["base_recall"] - row["cand_recall"]
             if worst is None or d > worst[0]:
                 worst = (d, row["name"])
-        if worst is not None:
+        if worst is None:
+            raise InputError("gate max_class_recall_drop: no class has ground truth to evaluate")
+        else:
             out.append(
                 {
                     "name": "max_class_recall_drop",
                     "limit": gates.max_class_recall_drop,
                     "value": round(worst[0], 6),
                     "class": worst[1],
-                    "passed": not worst[0] > gates.max_class_recall_drop,
+                    "passed": not worst[0] > gates.max_class_recall_drop + TOL,
                 }
             )
     if gates.max_regressed_images is not None:

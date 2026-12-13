@@ -1,0 +1,22 @@
+# Automation (single scheduler: Claude Code desktop scheduled task)
+
+## Mechanism
+- One local scheduled task in the Claude desktop app, id `visiondiff-autopilot`, daily at 10:00 local time.
+- It runs only while the app is open and the computer is awake; a missed run executes at next launch
+  (runs >7 days late are skipped). **This is not a fully unattended server** — if the machine is off, nothing runs.
+- Codex is never scheduled separately; Claude calls it for reviews inside a run (no duplicate schedulers).
+
+## Each run (bounded)
+1. `python3 scripts/agent_lock.py acquire` — exit 3 means another run is active → stop immediately.
+2. Follow AGENTS.md resume procedure; do at most 3 tasks from TASKS.md or ~2h, whichever comes first.
+3. `make check` must be green before every commit; never push/publish unless the step is authorized in STATE.md.
+4. Update STATE.md (incl. a one-line run entry) and commit; `python3 scripts/agent_lock.py release`.
+5. If usage limits are hit: commit what is green, write the blocker to STATE.md, release lock, stop. No retries.
+6. If nothing valuable is unblocked: record "idle" in STATE.md and stop without creating changes.
+
+## Audit
+- `.agent/runs.log` (local, gitignored): lock acquire/refuse/release with timestamps.
+- Run history: the desktop app's task Runs pane; git log of STATE.md.
+
+## Stop conditions
+Owner pauses or deletes the task; goal reached (directive §22 → maintenance mode, lower frequency).
