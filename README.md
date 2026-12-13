@@ -22,8 +22,8 @@ recall           90.1%      82.3%     -7.8
 mAP@50:95        65.5%      67.9%     +2.4      ← looks like an upgrade…
 AP@50            86.8%      78.4%     -8.4
 
-largest per-class recall drops:
-  diamond                        -21.8 pp  (lost 16, gained 4)   ← …but this class broke
+largest per-class recall drops (classes with >= 10 GT objects):
+  diamond                        -21.8 pp  (GT 55, lost 16, gained 4)   ← …but this class broke
 regression gates:
   [FAIL] max_class_recall_drop: 0.218182 (diamond) (limit 0.05)
 ```
