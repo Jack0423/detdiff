@@ -1,15 +1,20 @@
 # Tasks (highest priority first; "done when" is the acceptance test)
 
-## Blocked on owner (one-time account steps)
-- [ ] **B3 Launch posts in the owner's own words** — Show HN / Reddit forbid or restrict AI-written and
-  self-promotional posts; drafts of facts only in docs/GROWTH.md. The agent does not post there.
+## Optional owner actions (never a dependency, Amendment A2)
+- B3 Show HN / Reddit posts in the owner's own words — welcome but not required; growth must not depend on it.
 
-## Ready — market validation (v0.1.0 public; feature scope still FROZEN until user evidence)
-1. [ ] **G6 Weekly metrics** — record stars, views, clones, referrers, issues in docs/GROWTH.md (scheduled run).
-2. [ ] **G7 Respond to real users** — triage issues/discussions within a day; feature requests are evidence for v0.2.
-
-## Deferred to v0.2 (only with user evidence; do NOT start before v0.1.0 is public)
-- T5 YOLO txt importer (strongest candidate per T10) · T4 GitHub Action wrapper · T6b torchvision / ONNX Runtime walkthroughs
+## Ready — Amendment A2 priorities (highest first)
+1. [ ] **C1 Real-model case study** — torchvision COCO-pretrained detectors on a COCO val2017 subset (annotations
+   CC BY 4.0; images downloaded at run time, not redistributed); scenario: a realistic deployment change; one
+   script reproduces predictions → `detdiff compare`; published as an indexable doc with real numbers.
+   Done when: script runs from a clean venv, numbers in the doc come from that run, regression test covers it.
+2. [ ] **C2 Verify the Ultralytics guide** — run the documented `save_json` flow with an official checkpoint in an
+   isolated venv; fix the guide; remove "untested". Done when: every command in the guide was executed.
+3. [ ] **E1 Evidence review: YOLO txt importer / exporters / GitHub Action** — count concrete demand (competitor
+   issues, discussions) and friction measured in C1/C2; Codex challenges; decide build/skip per item (DECISIONS).
+4. [ ] **U1 First-run UX + listing** — README/PyPI metadata vs actual features, keywords, project URLs, demo.
+5. [ ] **G6 Weekly metrics** (stars, forks, views, referrers, clones, PyPI downloads, feedback) + **G7 triage**.
+6. [ ] **R1 Competitor & user-problem research** — FiftyOne, TIDE, Ultralytics, supervision, MMDetection issues.
 
 ## Done
 - [x] B2 PyPI: detdiff 0.1.0 published via trusted publishing (owner-approved); clean installs py3.9/3.11 verified (2026-12-13)

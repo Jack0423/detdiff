@@ -115,3 +115,38 @@ Codex 職責：獨立審查程式碼、驗證演算法、找未覆蓋邊界、�
 9. 尚缺真實需求證據：優先研究潛在使用者與發布管道，不盲目擴充功能。
 10. 發布準備完成後若無其他高價值任務，正常停止等待授權，不為維持活動而製造新功能。
 預算 NT$0；目標 1,000 個自然取得的 GitHub Stars（不變）。
+
+## Amendment A2 (owner, 2026-12-13) — autonomous product-growth phase; supersedes the A1 feature freeze
+1. **Goal and autonomy.** Goal unchanged: 1,000 organic GitHub stars; extra budget NT$0. The owner does not take part
+   in daily development, product decisions or community promotion. No growth channel may *depend* on the owner
+   posting in person. The agent has general product, technical and operational authority. The manual PyPI
+   publish approval (owner approves the `pypi` deployment) stays.
+2. **Product priorities**, in order:
+   1. At least one complete case study with a real object-detection model, a legally usable dataset and a
+      reproducible test.
+   2. Actually verify the Ultralytics guide and remove its "untested" caveat.
+   3. Evaluate the real adoption value of a YOLO txt importer, prediction exporters and a GitHub Action.
+   4. Improve first install, usability, README, public demo and search visibility.
+   5. Actively research competitors and real users' problems.
+   The full feature freeze is lifted. New features still need a clear use case or sufficient demand evidence;
+   never build features for their own sake. Competitors' issues, public technical discussions and reproducible
+   usage obstacles count as demand evidence; there is no need to wait for an issue in this repo.
+3. **Growth.** Actively research and run growth experiments that deliver real value, follow platform rules and
+   have the necessary authorization. Prefer: search-indexable technical docs; real, reproducible tutorials; public
+   model-comparison case studies; ecosystem integrations; GitHub and PyPI listing optimisation; open-source
+   exposure channels that allow AI-assisted content. Never violate any platform's AI-content, self-promotion or
+   automation rules. Forbidden: star buying or swapping, fake downloads, spam, fake reviews, impersonating a human.
+   Do not just wait four weeks before improving the product. Adjust strategy weekly on actual evidence. If there is
+   too little traffic or feedback, do not conclude "product problem" or "visibility problem"; design experiments
+   that tell the two apart.
+4. **Known issues to fix.** AP by object size ≠ recall/FP statistics by size (correct the market-research
+   wording); the growth plan's inference "no feedback ⇒ visibility, not product" is unsupported (correct it);
+   check that PyPI metadata, project links and README match the actual features.
+5. **Claude × Codex.** Claude stays primary executor, Codex the independent reviewer. Codex also challenges major
+   product decisions, market assumptions and growth experiments. Major features, core algorithms, security and
+   releases keep the existing review and CI gates. Two models agreeing does not turn a hypothesis into a fact.
+6. **Long-term operation.** Keep the mutex lock, persistent state, bounded review rounds, usage limits and failure
+   recovery. Each scheduled run does the highest-value task first and may stop normally when nothing valuable
+   remains. Record weekly: stars, forks, traffic, referrers, PyPI downloads, real user feedback. At 1,000 stars,
+   switch to stable maintenance. The owner is contacted only for account authorization, security issues, extra
+   costs or blockers the agent cannot remove.

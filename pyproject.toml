@@ -5,23 +5,32 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "detdiff"
 dynamic = ["version"]
-description = "Git diff for computer vision models: find exactly which images, objects and classes regressed between two detector versions."
+description = "Git diff for object detection models: see which images, objects and classes regressed between two model versions (COCO JSON), and gate CI on it."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "detdiff contributors" }]
-keywords = ["computer-vision", "object-detection", "model-evaluation", "regression-testing", "coco", "mlops", "quantization", "ci"]
+keywords = ["object-detection", "computer-vision", "model-evaluation", "model-comparison", "regression-testing", "coco", "mean-average-precision", "yolo", "onnx", "quantization", "mlops", "ci"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Science/Research",
   "Intended Audience :: Developers",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Environment :: Console",
   "Operating System :: OS Independent",
   "Topic :: Scientific/Engineering :: Image Recognition",
   "Topic :: Software Development :: Testing",
 ]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Jack0423/detdiff"
+Documentation = "https://github.com/Jack0423/detdiff#readme"
+"Live demo" = "https://jack0423.github.io/detdiff/"
+Changelog = "https://github.com/Jack0423/detdiff/blob/main/CHANGELOG.md"
+Issues = "https://github.com/Jack0423/detdiff/issues"
 
 [project.scripts]
 detdiff = "detdiff.cli:main"

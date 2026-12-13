@@ -119,7 +119,7 @@ detdiff to answer "what did this model change break?" quickly and in CI.
 ## Limitations (v0.1)
 
 - 2D axis-aligned boxes only (no masks, keypoints, rotated boxes).
-- COCO JSON input only; YOLO txt and other importers are planned.
+- COCO JSON input only (YOLO txt import is being evaluated; tell us in an issue if you need it).
 - With `--images`, the report links to your image files by relative path; share the image folder alongside the
   HTML (images are not embedded). The image list shows at most 2,000 entries (use the filter box).
 - AP matches pycocotools to within 1e-12 in our tests; CI runs on every push and pull request.

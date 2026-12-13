@@ -7,7 +7,7 @@ All sources checked 2026-12-13. Threads were read directly (not just search snip
 | Source | Who / when | What they needed | How they did it | Signal |
 |---|---|---|---|---|
 | [ultralytics#26269](https://github.com/ultralytics/ultralytics/issues/26269) | user, Sep 2026 | `.pt` vs exported ONNX gave different detections on the same image | wrote a 37-line script: count detections, match boxes by IoU, measure box shift (≤12.1 px) and confidence shift (≤0.169) | **exact detdiff no-GT use case, solved by hand** |
-| [ultralytics#22457](https://github.com/ultralytics/ultralytics/issues/22457) | user, Oct 2025 | YOLO11 vs YOLOv8: same metrics, looser boxes on large objects | eyeballed screenshots | maintainer asked for **side-by-side predictions at identical thresholds** + AP **by size bucket** — what detdiff outputs (T2) |
+| [ultralytics#22457](https://github.com/ultralytics/ultralytics/issues/22457) | user, Oct 2025 | YOLO11 vs YOLOv8: same metrics, looser boxes on large objects | eyeballed screenshots | maintainer asked for **side-by-side predictions at identical thresholds** + AP **by size bucket**. detdiff 0.1 covers the first (per-object diff at one operating point) but **not** the second: its size buckets are recall/FP *counts* at the operating point, not COCO AP_S/M/L. Partial fit; AP by size is a candidate feature (E1) |
 | [ultralytics discussion #16914](https://github.com/orgs/ultralytics/discussions/16914) | user, Oct 2024 | same weights, different predictions after library upgrade broke their pipeline | compared images by eye; later bisected versions | regression detection across library versions (a CI gate would have caught it) |
 | [ultralytics#5037](https://github.com/ultralytics/ultralytics/issues/5037) | user, Sep 2023 | "How to compare two model accuracy?" (100 vs 200 epochs) | aggregate metrics only; closed as stale | basic need; answer was aggregate-only |
 | Papers: incremental learning drops "person"/"chair" 10–20% while mAP drop is small ([Shmelkov et al. ICCV 2017](https://openaccess.thecvf.com/content_ICCV_2017/papers/Shmelkov_Incremental_Learning_of_ICCV_2017_paper.pdf)); negative samples raise one class and drop another by 40% ([arXiv 2407.00018](https://arxiv.org/pdf/2407.00018)) | research | per-class regressions hidden by mAP | per-class AP tables | confirms the phenomenon, not tool demand |
@@ -39,3 +39,8 @@ All sources checked 2026-12-13. Threads were read directly (not just search snip
 | dev.to / blog tutorial "Find what your INT8 export broke" | search traffic | allowed | write after release, with real reproducible example |
 
 No account for any channel is available to the agent; all posting is an owner action or waits for authorization.
+
+## Correction log
+- 2026-12-13 (Amendment A2 §4): the #22457 row previously said detdiff outputs "AP by size bucket". Wrong: v0.1
+  reports recall and FP changes per size bucket at the chosen IoU/score operating point; it does not compute
+  COCO AP_S/AP_M/AP_L. Implication downgraded from "direct fit" to "partial fit".

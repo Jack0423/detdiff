@@ -14,12 +14,22 @@ fake testimonials, unsolicited DMs, spam. Only post on authorized accounts and f
 | G1 | A real report screenshot + live demo make the value clear in seconds | README hero image, live demo on Pages | star/unique-visitor ratio | running since 2026-12-13 |
 | G2 | Searchers for detector regression / INT8 drop find the repo | description + 10 topics, clear repo name | referrers (search, topics) | running since 2026-12-13 |
 | G8 | A low-effort feedback form yields real use cases | "I tried it" issue form, README link | feedback issues; formats requested | running since 2026-12-13 |
-| G5 | Show HN / r/computervision (owner posts, disclosed as author) | owner task B3 | 7-day stars delta, referrers | waiting for owner |
+| G5 | Show HN / r/computervision (owner posts, disclosed as author) | optional owner action B3 — not a dependency | 7-day stars delta, referrers | optional |
 | G3 | A GitHub Action lowers CI adoption cost | deferred (v0.2, needs user evidence) | — | not started |
-| G4 | Exporter walkthroughs bring Ultralytics/torchvision users | deferred (needs YOLO txt, D6) | — | not started |
+| G4 | Exporter walkthroughs bring Ultralytics/torchvision users | C1 torchvision case study, C2 verified Ultralytics guide | referrers to docs pages | in progress (A2) |
+| G9 | Real-model comparison case studies are indexable and get linked | C1 published as docs page + README link | views of the page, search referrers | in progress (A2) |
 
-Decision rule: after 4 weeks of G1/G2/G8, if fewer than 3 feedback issues and no organic referrers, the
-problem is distribution, not features — prioritise B3 posts and one real-model tutorial over new code.
+### Interpreting low feedback (corrected per Amendment A2 §3/§4)
+Low stars/feedback alone cannot tell "not seen" from "seen but not valuable". The funnel separates them:
+| Stage | Measure (verified source) | If weak, it suggests |
+|---|---|---|
+| Seen | repo views/uniques, referrers, search impressions of docs pages, PyPI downloads | visibility problem |
+| Understood | star-or-click-through ratio per unique visitor; demo-page visits from README | README/positioning problem |
+| Tried | PyPI downloads net of CI mirrors; `detdiff demo` mentions; issues | first-run friction |
+| Valued | repeat use, feedback forms, issues asking for more, stars after trying | product value |
+Experiments are chosen to move one stage at a time (e.g. a new indexable case study raises "seen" without changing the
+product; a README rewrite targets "understood" with constant traffic). With fewer than ~200 unique visitors in a
+period, no conclusion about value is drawn — only about visibility.
 
 ## Prepared but not posted
 Nothing posted outside the repository. The agent does not post to Show HN, Reddit or other projects' issues

@@ -44,3 +44,9 @@ dist name `visiondiff-cli` (import/name confusion remains); `cvdiff` (free, but 
 no users yet. 6. Expected gain: unambiguous install and search. 7. All code/docs reused. 8. No public users affected
 (repo still private). Historical docs (DIRECTIVE, REVIEWS, DECISIONS, MARKET_RESEARCH) keep the old name.
 Positioning unchanged; tagline narrowed to "Git diff for object detection models".
+
+## D9 — 2026-12-13 — Amendment A2 adopted: freeze lifted with an evidence bar
+Order: C1 real-model case study → C2 verify Ultralytics guide → E1 evidence review (YOLO txt, exporters, Action) →
+U1 listing/UX → R1 research. PyPI 0.1.0 shows no project URLs and an older summary; fixed in pyproject, shipped
+with the next release that carries user-visible changes (no metadata-only release). Growth "decision rule" replaced
+by a seen/understood/tried/valued funnel (GROWTH.md); USER_RESEARCH #22457 corrected (size buckets ≠ AP by size).
