@@ -651,3 +651,22 @@ def test_alignment_no_hint_without_improvement_and_no_disjoint_evidence():
     a = category_agreement(ds, disjoint, Settings(iou=0.0))
     assert a["matched_pairs"] == 0 and a["agreement"] is None
     assert not any("misaligned" in w for w in compare(ds, disjoint, disjoint, Settings(iou=0.0))["warnings"])
+
+
+def test_alignment_uses_operating_point_detections_and_sparse_zero_ids():
+    """Codex PR#1 round 3 (P2): same max_dets rule as the metrics; 0-based reading with sparse GT ids incl. 0."""
+    from detdiff.diff import Settings, category_agreement
+    from detdiff.io import Box
+
+    ds = _gt_ds([1, 3, 4], [(i, 4, 0) for i in range(40)])
+    preds = [Box(i, 3, 0, 0, 10, 10, score=0.9) for i in range(40)] + [
+        Box(i, 1, 60, 60, 10, 10, score=0.99) for i in range(40)
+    ]
+    a = category_agreement(ds, preds, Settings(max_dets=1))  # per (image, class): both predictions are kept
+    assert a["matched_pairs"] == 40 and a["agreement"] == 0.0
+    ds = _gt_ds([0, 2, 3], [(i, 0, 0) for i in range(32)] + [(100 + i, 3, 0) for i in range(8)])
+    preds = [Box(i, 0, 0, 0, 10, 10, score=0.9) for i in range(32)] + [
+        Box(100 + i, 2, 0, 0, 10, 10, score=0.9) for i in range(8)
+    ]
+    a = category_agreement(ds, preds, Settings())
+    assert a["agreement"] == 0.8 and a["agreement_if_0_based_index"] == 1.0

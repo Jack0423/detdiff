@@ -187,20 +187,20 @@ ALIGNMENT_WARN_BELOW = 0.5
 def category_agreement(ds: Dataset, preds: list[Box], s: Settings) -> dict[str, Any]:
     """Class-agnostic sanity check of category ids (a symptom detector, not proof).
 
-    Per image, the top ``max_dets`` detections at the operating point (score >= conf) are matched one-to-one to
+    Per image, the operating-point detections (score >= conf, top ``max_dets`` per image and category) are matched one-to-one to
     regular GT boxes, class-agnostically, greedily by IoU (IoU > 0 and >= the operating IoU). ``agreement`` is the share of
     matched pairs whose category ids are equal. The same pairs are also scored as if the predicted ids were 0- or
     1-based indices into the GT category ids sorted ascending; those readings are only computed when the predicted
-    ids are structurally index-like (all ints in range, and the reading is not the identity).
+    ids are structurally index-like (all ints in range, and the reading is not the identity mapping).
     """
     gts_by_img: dict[Any, list[Box]] = {}
     for g in ds.annotations:
         if not g.iscrowd:
             gts_by_img.setdefault(g.image_id, []).append(g)
     dets_by_img: dict[Any, list[Box]] = {}
-    for d in preds:
-        if d.score >= s.conf:
-            dets_by_img.setdefault(d.image_id, []).append(d)
+    # Same detection set as the operating point: score >= conf, top max_dets per (image, category).
+    for (img, _cat), group_dets in group(d for d in preds if d.score >= s.conf).items():
+        dets_by_img.setdefault(img, []).extend(sort_dets(group_dets, s.max_dets))
     sorted_ids = sorted(ds.categories, key=lambda v: (type(v).__name__, v))
     k = len(sorted_ids)
     pred_ids = {d.category_id for ds_ in dets_by_img.values() for d in ds_}
@@ -209,7 +209,8 @@ def category_agreement(ds: Dataset, preds: list[Box], s: Settings) -> dict[str, 
     if int_ids and pred_ids:
         if sorted_ids != list(range(1, k + 1)) and min(pred_ids) >= 1 and max(pred_ids) <= k:
             readings["1_based_index"] = 1
-        if 0 in pred_ids and 0 not in ds.categories and min(pred_ids) >= 0 and max(pred_ids) <= k - 1:
+        # 0-based only with an index-like signature: id 0 is predicted and the GT ids are not already 0..K-1.
+        if 0 in pred_ids and sorted_ids != list(range(k)) and min(pred_ids) >= 0 and max(pred_ids) <= k - 1:
             readings["0_based_index"] = 0
     n = same = 0
     alt = dict.fromkeys(readings, 0)
@@ -217,7 +218,7 @@ def category_agreement(ds: Dataset, preds: list[Box], s: Settings) -> dict[str, 
         gts = gts_by_img.get(img)
         if not gts:
             continue
-        dets = sort_dets(dets, s.max_dets)
+        dets = sort_dets(dets, None)
         cand = sorted(
             (
                 (o, i, j)
