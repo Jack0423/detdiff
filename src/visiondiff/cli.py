@@ -196,7 +196,38 @@ def run_demo(a: argparse.Namespace) -> int:
     return EXIT_OK if code in (EXIT_OK, EXIT_GATE) else code
 
 
+# Terminal output uses a few non-ASCII symbols; legacy consoles (e.g. Windows cp1252) cannot encode them.
+_ASCII = str.maketrans({"≥": ">=", "·": "|", "Δ": "d", "→": "->", "–": "-", "—": "-", "…": "..."})
+
+
+class _SafeStream:
+    """Wraps a text stream; falls back to ASCII replacements when the stream's encoding cannot represent a char."""
+
+    def __init__(self, stream: Any) -> None:
+        self._s = stream
+
+    def write(self, text: str) -> int:
+        try:
+            return int(self._s.write(text))
+        except UnicodeEncodeError:
+            enc = getattr(self._s, "encoding", None) or "ascii"
+            safe = text.translate(_ASCII).encode(enc, errors="replace").decode(enc, errors="replace")
+            return int(self._s.write(safe))
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._s, name)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    out, err = sys.stdout, sys.stderr
+    sys.stdout, sys.stderr = _SafeStream(out), _SafeStream(err)
+    try:
+        return _main(argv)
+    finally:
+        sys.stdout, sys.stderr = out, err
+
+
+def _main(argv: Sequence[str] | None) -> int:
     parser = build_parser()
     try:
         a = parser.parse_args(argv)

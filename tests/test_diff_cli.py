@@ -513,3 +513,17 @@ def test_no_gt_pairing_requires_overlap():
     r = compare(dataset_from_predictions(base, cand), base, cand, Settings(iou=1e-13))
     o = r["overall"]
     assert (o["stable"], o["disappeared"], o["appeared"]) == (0, 1, 1)
+
+
+def test_cli_survives_legacy_console_encoding(tmp_path, monkeypatch):
+    """Windows cp1252 consoles cannot encode '≥', '·', 'Δ' (found by CI on windows-latest)."""
+    import io
+    import sys
+
+    buf = io.BytesIO()
+    stream = io.TextIOWrapper(buf, encoding="cp1252", errors="strict")
+    monkeypatch.setattr(sys, "stdout", stream)
+    assert main(["demo", "--out", str(tmp_path / "d")]) == 0
+    sys.stdout.flush()
+    out = buf.getvalue().decode("cp1252")
+    assert "IoU>=0.5" in out and "[FAIL] max_class_recall_drop" in out
