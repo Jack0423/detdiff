@@ -83,3 +83,18 @@ Tests: 74 passed; COCO-val-scale results unchanged.
 Both T8-2 fixes verified (AP equals COCOeval on all 10 thresholds for the tiny-box case; no pairing of disjoint
 boxes at `--iou 1e-13` or `0`). **Verdict: no release-blocking P0/P1 remaining in code.** Remaining release items
 are owner-only (B1 GitHub, B2 PyPI, GitHub settings) and T12 (absolute README image URLs after B1).
+
+## REL-1 — 2026-12-13 — Release-gate review, round 1 (2151cae; first CI run + release prep)
+| # | Sev | Finding | Resolution |
+|---|---|---|---|
+| 1 | P1 | PyPI `visiondiff` owned by an unrelated project | Renamed to **detdiff** (D8) |
+| 2 | P2 | Console fallback: double wrap, `int()` on None, over-replacement | Fixed; per-char replacement + tests |
+| 3 | P2 | Release dispatch from a branch runs CI and fails version check | Whole workflow gated on `refs/tags/v` |
+| 4 | P2 | Pages uploader used mutable `upload-artifact@v4`; unused configure-pages | v4.0.0 (SHA-pinned internals); removed |
+| 5 | P2 | README claims unsourced; image linking/2,000 cap/CC0 undisclosed | Sourced table, limitations, CC0 note |
+| 6 | P3 | Move scheduler details private | Declined: public AI-automation transparency is intended; no secrets/paths (scan clean) |
+
+## REL-2 — 2026-12-13 — Release-gate review, round 2 (e4afe42)
+All round-1 fixes verified. Remaining P2 (pycocotools source cell, PRODUCT install wording) fixed after review.
+**Verdict: no release-blocking P0/P1.** CI green on ubuntu/macOS/windows (run 49105151271).
+Also found by CI before review: CLI crash on Windows cp1252 consoles (fixed e9ef69a); ubuntu-latest lacks Python 3.9.

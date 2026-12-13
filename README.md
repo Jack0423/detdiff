@@ -107,7 +107,7 @@ Checked 2026-12-13 against each project's documentation; corrections welcome.
 | Two-model, per-object diff | yes | via the community [Model Comparison plugin](https://docs.voxel51.com/plugins/plugins_ecosystem/model_comparison.html) | no (one model's error breakdown) | no |
 | Built-in CI thresholds / exit codes | yes | no (scriptable via its Python API) | no | no |
 | Single offline report file | yes (HTML) | no (interactive app) | plots | no |
-| Runtime dependencies | none (stdlib only) | many (app + database) | 7 incl. OpenCV, pandas ([setup.py](https://github.com/dbolya/tide/blob/master/setup.py)) | NumPy (Matplotlib optional) |
+| Runtime dependencies | none (stdlib only) | many (app + database) | 7 incl. OpenCV, pandas ([setup.py](https://github.com/dbolya/tide/blob/master/setup.py)) | NumPy, Matplotlib optional ([PyPI](https://pypi.org/project/pycocotools/)) |
 | Interactive dataset exploration | basic | extensive | no | no |
 
 detdiff is deliberately narrow. If you need to curate datasets or explore embeddings, use FiftyOne; use

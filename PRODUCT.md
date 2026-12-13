@@ -8,7 +8,7 @@ and fail my pipeline if it is too much."
 
 ## Positioning
 - Works on **prediction files**, not models → framework-agnostic, never executes model files.
-- **Zero runtime dependencies** (pure Python ≥3.9) → `pip install detdiff` in seconds, CI-friendly.
+- **Zero runtime dependencies** (pure Python ≥3.9) → installs in seconds (from the GitHub tag; `pip install detdiff` once on PyPI), CI-friendly.
 - One **self-contained offline HTML** report + machine-readable **JSON**, plus **CI exit codes**.
 - Complements FiftyOne / TIDE (see docs/MARKET_RESEARCH.md).
 
