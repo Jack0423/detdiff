@@ -20,6 +20,9 @@ market research, positioning/pivots, MVP spec + architecture, core algorithms, m
 security/licensing checks, before any release, hard blockers, growth reviews. Max 3 review rounds per milestone.
 Severity: P0 security/data-loss/core-broken · P1 wrong results/release blocker · P2 general · P3 nice-to-have.
 No release with open P0/P1.
+The 3-round cap applies to repeated reviews of the **same batch of changes**; a new feature gets its own
+independent review. Related small changes may be batched into one review. Major features, core algorithms,
+security and every release always need Codex verification (DIRECTIVE Amendment A1).
 Round 3 is the last round: if a P0/P1 still needs a fix after it, the feature/release is paused (moved to a branch,
 logged in `docs/DECISIONS.md`) and other work continues — the cap is never bypassed and checks are never weakened. Record every review in `docs/REVIEWS.md`, disagreements in `docs/DECISIONS.md`.
 
@@ -28,6 +31,17 @@ How to call Codex (read-only):
 node ~/.claude/plugins/cache/openai-codex/codex/*/scripts/codex-companion.mjs task "<prompt>"          # ad-hoc review
 node ~/.claude/plugins/cache/openai-codex/codex/*/scripts/codex-companion.mjs review --base <ref> --wait
 ```
+
+## Current phase (Amendment A1)
+- **v0.1.0 feature scope is FROZEN**: only bug fixes, docs, release engineering and tests. New features wait for v0.2
+  and for real user evidence.
+- Priority order: release-prep work that needs no GitHub/PyPI auth → user/channel research → T8 review → idle.
+- When nothing high-value is unblocked, record "idle" and stop. Never invent work to stay busy.
+- After the repo is public: major changes go branch → PR → Codex review → green CI → merge to `main`.
+
+## Concurrency
+Every session that edits the project — interactive or scheduled — first runs `python3 scripts/agent_lock.py acquire`
+and stops (or works read-only) if it exits 3; it releases the lock when done.
 
 ## Hard rules
 - No secrets/private data in code, docs, git history or logs. Commit identity is the repo-local maintainer identity.

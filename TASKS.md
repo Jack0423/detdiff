@@ -6,12 +6,20 @@
 - [ ] **B2 PyPI** — owner creates a PyPI account and configures Trusted Publishing for the repo
   (no tokens in repo). Done when: `pip install visiondiff` works from PyPI.
 
-## Ready
-1. [ ] **T4 GitHub Action** — composite action wrapping `visiondiff compare` + job summary. Done when: example workflow in docs runs on the demo.
-2. [ ] **T5 YOLO txt importer** — read Ultralytics-style `labels/*.txt` (class cx cy w h [conf]) + image sizes, no Ultralytics dependency. Done when: round-trip tests.
-3. [ ] **T6 Exporter walkthroughs** — docs: get COCO results JSON from torchvision, ONNX Runtime, Ultralytics (`save_json`). Done when: each snippet executed or explicitly marked untested.
-4. [ ] **T7 Performance check** — time on COCO-val-sized synthetic data (5k images, 500k dets); document. Done when: numbers in docs/TESTING.md.
-5. [ ] **T8 Pre-release Codex review + v0.1.0 tag** — after B1; must verify R5 fixes (D5) and review T1 release workflow, T2 size buckets, T3 Markdown escaping. Done when: RELEASE_CHECKLIST all ticked, no open P0/P1.
+## Ready — v0.1.0 release prep (scope FROZEN, Amendment A1)
+1. [ ] **T9 Local pre-release verification** — clean-venv installs (wheel + sdist) on Python 3.9 and 3.11, every README
+   command run verbatim, wheel/sdist content audit (no secrets/private paths), exit codes checked from a shell,
+   Linux run if a local container runtime exists. Done when: results recorded in docs/TESTING.md.
+2. [ ] **T7 Performance check** — COCO-val-sized synthetic data (5k images, ~500k dets); document runtime/memory.
+   Done when: numbers + environment in docs/TESTING.md (a release blocker only if unusably slow).
+3. [ ] **T10 User & channel research** — who has this problem, where they talk, which channels allow an author post.
+   Done when: docs/USER_RESEARCH.md with sources + launch drafts in docs/GROWTH.md (drafts only, nothing posted).
+4. [ ] **T8 Pre-release Codex review** — covers R5 fixes (D5), T1 release workflow, T2 size buckets, T3 Markdown
+   escaping, T9 findings. Done when: no open P0/P1 recorded in docs/REVIEWS.md.
+5. [ ] **T11 Tag v0.1.0** — after B1 (+B2 for PyPI) and T8. Done when: RELEASE_CHECKLIST all ticked.
+
+## Deferred to v0.2 (only with user evidence; do NOT start before v0.1.0 is public)
+- T4 GitHub Action wrapper · T5 YOLO txt importer · T6 exporter walkthroughs (T6 may be done as docs-only if research shows it is the main adoption barrier)
 
 ## Done
 - [x] T3 `--markdown` summary (escaped user text, size buckets, gates); tests incl. injection cases. Review in T8 (2026-12-13)
