@@ -1,4 +1,4 @@
-# VisionDiff — product definition
+# detdiff — product definition
 
 **Tagline:** Git diff for computer vision models.
 **User:** ML/CV engineers who retrain, fine-tune, quantize (FP16/INT8), convert (ONNX/TensorRT) or swap a detector
@@ -8,7 +8,7 @@ and fail my pipeline if it is too much."
 
 ## Positioning
 - Works on **prediction files**, not models → framework-agnostic, never executes model files.
-- **Zero runtime dependencies** (pure Python ≥3.9) → `pip install visiondiff` in seconds, CI-friendly.
+- **Zero runtime dependencies** (pure Python ≥3.9) → `pip install detdiff` in seconds, CI-friendly.
 - One **self-contained offline HTML** report + machine-readable **JSON**, plus **CI exit codes**.
 - Complements FiftyOne / TIDE (see docs/MARKET_RESEARCH.md).
 
@@ -47,7 +47,7 @@ Policy / CI
 Report
 - Single HTML file, works offline, no network requests; all user text escaped; data embedded as JSON.
 - Optional `--images DIR` to draw boxes over images (referenced relatively; inline embedding deferred, see D3).
-- `visiondiff demo` creates a synthetic, freely licensed demo dataset and report in < 1 minute.
+- `detdiff demo` creates a synthetic, freely licensed demo dataset and report in < 1 minute.
 
 Out of scope for v0.1: segmentation/keypoints, running models, multi-model (>2) comparison, YOLO txt import
 (planned v0.2), web server.

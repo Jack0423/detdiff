@@ -5,8 +5,8 @@ import random
 
 import pytest
 
-from visiondiff.io import Box
-from visiondiff.matching import IOU_THRS_COCO, average_precision, iou, match_image
+from detdiff.io import Box
+from detdiff.matching import IOU_THRS_COCO, average_precision, iou, match_image
 
 
 def B(x, y, w, h, score=1.0, cls=1, img=1, crowd=False, uid=0):
@@ -197,7 +197,7 @@ def test_ap_parity_with_area_field_and_huge_boxes(tmp_path, capsys):
     ]
     gp = tmp_path / "gt.json"
     gp.write_text(json.dumps(gt_json))
-    from visiondiff.io import load_ground_truth
+    from detdiff.io import load_ground_truth
 
     coco_gt = COCO(str(gp))
     ev = pycoco.COCOeval(coco_gt, coco_gt.loadRes(dets), "bbox")

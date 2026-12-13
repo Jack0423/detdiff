@@ -3,11 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from visiondiff.cli import main
-from visiondiff.diff import Settings, compare
-from visiondiff.io import Box, Dataset, InputError, dataset_from_predictions, load_ground_truth, load_predictions
-from visiondiff.policy import Gates, evaluate
-from visiondiff.report import image_href, render
+from detdiff.cli import main
+from detdiff.diff import Settings, compare
+from detdiff.io import Box, Dataset, InputError, dataset_from_predictions, load_ground_truth, load_predictions
+from detdiff.policy import Gates, evaluate
+from detdiff.report import image_href, render
 
 
 def ds_with(gts, cats=(1, 2), imgs=(1, 2)):
@@ -322,8 +322,8 @@ def test_pairing_is_maximum_on_random_graphs():
     import itertools
     import random
 
-    from visiondiff.diff import _pair_greedy
-    from visiondiff.matching import plain_iou
+    from detdiff.diff import _pair_greedy
+    from detdiff.matching import plain_iou
 
     rng = random.Random(0)
     for _ in range(300):
@@ -361,7 +361,7 @@ def test_iou_one_identical_decimal_boxes_match():
 
 
 def test_image_href_falls_back_to_file_uri(monkeypatch, tmp_path):
-    import visiondiff.report as rep
+    import detdiff.report as rep
 
     def boom(*a, **k):
         raise ValueError("path is on mount 'D:', start on mount 'C:'")
@@ -372,7 +372,7 @@ def test_image_href_falls_back_to_file_uri(monkeypatch, tmp_path):
 
 
 def test_size_buckets_hand_checked():
-    from visiondiff.diff import size_bucket
+    from detdiff.diff import size_bucket
 
     assert [size_bucket(a) for a in (0, 1023.9, 1024, 9215.9, 9216, 1e12)] == [
         "small",
@@ -418,7 +418,7 @@ def test_gt_area_field_is_kept_from_file(tmp_path):
 
 
 def test_markdown_escapes_user_text():
-    from visiondiff.markdown import esc
+    from detdiff.markdown import esc
 
     assert esc("a|b") == "a\\|b"
     assert esc("<img src=x>") == "\\<img src=x\\>"
@@ -428,7 +428,7 @@ def test_markdown_escapes_user_text():
 
 
 def test_markdown_summary_content():
-    from visiondiff.markdown import render_markdown
+    from detdiff.markdown import render_markdown
 
     gts = [G(1, 1, 0, 0, uid=0), G(1, 2, 50, 50, uid=1)]
     ds = ds_with(gts)
@@ -449,7 +449,7 @@ def test_markdown_summary_content():
 
 
 def test_cli_writes_markdown(tmp_path, capsys):
-    from visiondiff.demo import build
+    from detdiff.demo import build
 
     paths = build(tmp_path / "d")
     md = tmp_path / "out" / "s.md"
@@ -495,7 +495,7 @@ def test_identical_fps_pair_at_iou_one():
 
 
 def test_markdown_breaks_autolinks():
-    from visiondiff.markdown import esc
+    from detdiff.markdown import esc
 
     out = esc("see www.example.com or https://evil.test and a@b.co")
     assert "www." not in out and "://" not in out and "a@b" not in out
@@ -527,3 +527,25 @@ def test_cli_survives_legacy_console_encoding(tmp_path, monkeypatch):
     sys.stdout.flush()
     out = buf.getvalue().decode("cp1252")
     assert "IoU>=0.5" in out and "[FAIL] max_class_recall_drop" in out
+
+
+def test_safe_stream_replaces_only_unencodable_chars():
+    import io
+
+    from detdiff.cli import _SafeStream
+
+    buf = io.BytesIO()
+    w = io.TextIOWrapper(buf, encoding="cp1252", errors="strict")
+    _SafeStream(w).write("é ≥ ☃\n")
+    w.flush()
+    assert buf.getvalue().decode("cp1252") == "é >= ?\n"
+
+    class NoneSink:
+        encoding = "ascii"
+
+        def write(self, text):
+            if any(ord(c) > 127 for c in text):
+                raise UnicodeEncodeError("ascii", text, 0, 1, "x")
+            return None
+
+    assert _SafeStream(NoneSink()).write("≥") is None  # no int() coercion of a None return

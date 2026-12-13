@@ -11,6 +11,8 @@ permissions:
   contents: read
 jobs:
   ci:
+    # Manual dispatch must target a `v*` tag; on any other ref the whole workflow is skipped.
+    if: startsWith(github.ref, 'refs/tags/v')
     uses: ./.github/workflows/ci.yml
   build:
     needs: ci
@@ -21,12 +23,12 @@ jobs:
         with: { python-version: "3.12" }
       - name: Check tag matches package version
         run: |
-          version=$(python -c "import re,pathlib;print(re.search(r'__version__ = \"([^\"]+)\"', pathlib.Path('src/visiondiff/__init__.py').read_text()).group(1))")
+          version=$(python -c "import re,pathlib;print(re.search(r'__version__ = \"([^\"]+)\"', pathlib.Path('src/detdiff/__init__.py').read_text()).group(1))")
           test "v${version}" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != v${version}"; exit 1; }
       - run: pip install build==1.6.1 twine==7.0.0 pytest==9.2.0 pycocotools==2.0.11 pyyaml==6.0.4
       - run: python -m build && twine check dist/*
       - name: Test the built wheel
-        run: pip install dist/*.whl && pytest -q && visiondiff demo --out demo_out
+        run: pip install dist/*.whl && pytest -q && detdiff demo --out demo_out
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: dist, path: dist/ }
   publish:

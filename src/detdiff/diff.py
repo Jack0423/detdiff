@@ -340,7 +340,7 @@ def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Se
             "Some detections were ignored (matched a crowd region or an ignored GT box): neither TP nor FP."
         )
     return {
-        "tool": "visiondiff",
+        "tool": "detdiff",
         "version": __version__,
         "mode": "ground_truth",
         "settings": {"iou": s.iou, "conf": s.conf, "max_dets": s.max_dets},
@@ -426,7 +426,7 @@ def compare_without_gt(ds: Dataset, baseline: list[Box], candidate: list[Box], s
     overall["mean_score_delta"] = _mean(list(score_deltas))
     overall["mean_matched_iou"] = _mean(list(iou_vals))
     return {
-        "tool": "visiondiff",
+        "tool": "detdiff",
         "version": __version__,
         "mode": "behaviour",
         "settings": {"iou": s.iou, "conf": s.conf, "max_dets": None},

@@ -34,3 +34,13 @@ Codex T8-1 asked for full hash locking. Done: SHA-pinned actions, exact versions
 the publish job (which runs only the pinned PyPA action on downloaded artifacts). Not done: `--require-hashes` lock
 for build/test tools (needs a lock-file tool and maintenance; build isolation would still pull setuptools). Residual
 risk accepted for v0.1; revisit when the project has users or a second maintainer.
+
+## D8 — 2026-12-13 — Rename VisionDiff → detdiff before going public
+1. Original: name "VisionDiff". 2. Evidence: PyPI `visiondiff` is owned by an unrelated project (Differential
+Transformer for vision, https://pypi.org/project/VisionDiff/, release 0.1.0), and github.com/Aveygo/VisionDiff
+uses the same name — `pip install visiondiff` would install the wrong package (found by Codex release-gate review).
+3. `detdiff` is free on PyPI and has no GitHub name matches (checked 2026-12-13). 4. Alternatives: keep brand with
+dist name `visiondiff-cli` (import/name confusion remains); `cvdiff` (free, but vaguer). 5. Cost: mechanical rename,
+no users yet. 6. Expected gain: unambiguous install and search. 7. All code/docs reused. 8. No public users affected
+(repo still private). Historical docs (DIRECTIVE, REVIEWS, DECISIONS, MARKET_RESEARCH) keep the old name.
+Positioning unchanged; tagline narrowed to "Git diff for object detection models".

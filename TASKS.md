@@ -4,7 +4,7 @@
 - [ ] **B1 GitHub repo** — needs `gh` CLI installed + `gh auth login`, or the owner creates an empty public repo
   and adds the remote. Done when: `git remote -v` shows it and `main` is pushed; CI green on 3 OSes.
 - [ ] **B2 PyPI** — owner creates a PyPI account and configures Trusted Publishing for the repo
-  (no tokens in repo). Done when: `pip install visiondiff` works from PyPI.
+  (no tokens in repo). Done when: `pip install detdiff` works from PyPI.
 
 ## Ready — v0.1.0 release prep (scope FROZEN, Amendment A1)
 1. [ ] **T12 README image URLs** — after B1: absolute GitHub URLs so PyPI renders images.

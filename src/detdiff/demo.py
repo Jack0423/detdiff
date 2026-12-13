@@ -121,7 +121,7 @@ def build(out_dir: str | Path, n_images: int = 60, seed: int = 7) -> dict[str, P
         parts.append("</svg>")
         (img_dir / fname).write_text("\n".join(parts), encoding="utf-8")
     gt = {
-        "info": {"description": "VisionDiff synthetic shapes demo (CC0)"},
+        "info": {"description": "detdiff synthetic shapes demo (CC0)"},
         "images": images,
         "annotations": anns,
         "categories": [{"id": k, "name": v} for k, v in CLASSES.items()],

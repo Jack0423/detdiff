@@ -13,7 +13,7 @@ fake testimonials, unsolicited DMs, spam. Only post on authorized accounts and f
 |---|---|---|---|---|
 | G1 | A real before/after screenshot + 3-line example makes value clear in 10 s | GitHub visitors | README hero image from the real demo | star/visit ratio (GitHub traffic) |
 | G2 | People searching for "compare yolo models" / "int8 accuracy drop per class" find us | CV engineers | GitHub topics, PyPI keywords, one honest tutorial "Find what INT8 broke" | referrers, PyPI downloads |
-| G3 | A GitHub Action lowers CI adoption cost | MLOps teams | `visiondiff-action` wrapper | Action usage, issues |
+| G3 | A GitHub Action lowers CI adoption cost | MLOps teams | `detdiff-action` wrapper | Action usage, issues |
 | G4 | Integrations bring users from bigger ecosystems | Ultralytics/torchvision users | exporter walkthroughs (no AGPL code vendored) | referrers |
 | G5 | Show HN / r/computervision (rules permitting, disclosed as author) | practitioners | one post per channel, no repeats | stars delta 7 days |
 

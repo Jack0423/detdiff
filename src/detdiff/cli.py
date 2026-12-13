@@ -33,8 +33,8 @@ def _nonneg_int(v: str) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="visiondiff", description="Git diff for computer vision models.")
-    p.add_argument("--version", action="version", version=f"visiondiff {__version__}")
+    p = argparse.ArgumentParser(prog="detdiff", description="Git diff for computer vision models.")
+    p.add_argument("--version", action="version", version=f"detdiff {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     c = sub.add_parser(
@@ -53,11 +53,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="score threshold for the operating point (default 0.25; AP always uses all scores)",
     )
     c.add_argument("--max-dets", type=_nonneg_int, default=100, help="max detections per image per class (default 100)")
-    c.add_argument("--report", "-o", default="visiondiff_report.html", help="HTML report path ('' to skip)")
+    c.add_argument("--report", "-o", default="detdiff_report.html", help="HTML report path ('' to skip)")
     c.add_argument("--json", dest="json_out", help="write machine-readable results to this path")
     c.add_argument("--markdown", dest="markdown_out", help="write a Markdown summary (PR comment / CI job summary)")
     c.add_argument("--images", help="image directory; boxes are drawn over images referenced by file_name")
-    c.add_argument("--title", default="VisionDiff report", help="report title")
+    c.add_argument("--title", default="detdiff report", help="report title")
     c.add_argument("--top", type=_nonneg_int, default=10, help="regressed images to print (default 10)")
     g = c.add_argument_group("regression gates (absolute drops on a 0-1 scale; fail when drop > limit)")
     g.add_argument("--max-recall-drop", type=_unit)
@@ -67,7 +67,7 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--max-regressed-images", type=_nonneg_int, help="images with any lost TP or new FP")
 
     d = sub.add_parser("demo", help="generate a synthetic demo dataset and report")
-    d.add_argument("--out", default="visiondiff_demo", help="output directory (default ./visiondiff_demo)")
+    d.add_argument("--out", default="detdiff_demo", help="output directory (default ./detdiff_demo)")
     return p
 
 
@@ -84,7 +84,7 @@ def _print_summary(r: dict[str, Any], gates: list[dict[str, Any]], top: int, out
     w = out.write
     if r["mode"] == "ground_truth":
         w(
-            f"VisionDiff {r['version']} · {r['counts']['images']} images · IoU≥{r['settings']['iou']} "
+            f"detdiff {r['version']} · {r['counts']['images']} images · IoU≥{r['settings']['iou']} "
             f"· score≥{r['settings']['conf']}\n\n"
         )
         w(f"{'metric':<12}{'baseline':>10}{'candidate':>11}{'Δ (pp)':>9}\n")
@@ -117,7 +117,7 @@ def _print_summary(r: dict[str, Any], gates: list[dict[str, Any]], top: int, out
                     f"(gained {i['gained_tp']}, removed FP {i['removed_fp']})\n"
                 )
     else:
-        w(f"VisionDiff {r['version']} · behaviour diff (no ground truth: says nothing about accuracy)\n")
+        w(f"detdiff {r['version']} · behaviour diff (no ground truth: says nothing about accuracy)\n")
         w(
             f"stable {o['stable']} · disappeared {o['disappeared']} · appeared {o['appeared']} · "
             f"class changed {o['class_changed']} · images changed {o['changed_images']}/{r['counts']['images']}\n"
@@ -185,7 +185,7 @@ def run_demo(a: argparse.Namespace) -> int:
             "--json",
             str(Path(a.out) / "result.json"),
             "--title",
-            "VisionDiff demo: baseline vs simulated INT8 candidate",
+            "detdiff demo: baseline vs simulated INT8 candidate",
             "--max-class-recall-drop",
             "0.05",
         ]
@@ -201,18 +201,25 @@ _ASCII = str.maketrans({"≥": ">=", "·": "|", "Δ": "d", "→": "->", "–": "
 
 
 class _SafeStream:
-    """Wraps a text stream; falls back to ASCII replacements when the stream's encoding cannot represent a char."""
+    """Wraps a text stream; replaces only the characters its encoding cannot represent (ASCII fallback, else '?')."""
 
     def __init__(self, stream: Any) -> None:
         self._s = stream
 
-    def write(self, text: str) -> int:
+    def write(self, text: str) -> Any:
         try:
-            return int(self._s.write(text))
+            return self._s.write(text)
         except UnicodeEncodeError:
             enc = getattr(self._s, "encoding", None) or "ascii"
-            safe = text.translate(_ASCII).encode(enc, errors="replace").decode(enc, errors="replace")
-            return int(self._s.write(safe))
+            out = []
+            for ch in text:
+                try:
+                    ch.encode(enc)
+                    out.append(ch)
+                except UnicodeEncodeError:
+                    alt = ch.translate(_ASCII)
+                    out.append(alt if alt != ch else "?")
+            return self._s.write("".join(out))
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._s, name)
@@ -220,7 +227,8 @@ class _SafeStream:
 
 def main(argv: Sequence[str] | None = None) -> int:
     out, err = sys.stdout, sys.stderr
-    sys.stdout, sys.stderr = _SafeStream(out), _SafeStream(err)
+    sys.stdout = out if isinstance(out, _SafeStream) else _SafeStream(out)
+    sys.stderr = err if isinstance(err, _SafeStream) else _SafeStream(err)
     try:
         return _main(argv)
     finally:
@@ -236,5 +244,5 @@ def _main(argv: Sequence[str] | None) -> int:
     try:
         return run_compare(a) if a.cmd == "compare" else run_demo(a)
     except InputError as e:
-        print(f"visiondiff: error: {e}", file=sys.stderr)
+        print(f"detdiff: error: {e}", file=sys.stderr)
         return EXIT_INPUT

@@ -11,4 +11,4 @@ test:
 build:
 	rm -rf dist && $(PY) -m build
 demo:
-	$(PY) -m visiondiff demo --out out/demo
+	$(PY) -m detdiff demo --out out/demo
