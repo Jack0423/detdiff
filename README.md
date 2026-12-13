@@ -88,7 +88,9 @@ images, gates) for a PR comment or `$GITHUB_STEP_SUMMARY`; class and file names 
 - Export your predictions with a **low score floor** (e.g. 0.001) so AP is meaningful; the operating point for
   precision / recall / F1 and the diff is set separately with `--conf` (default 0.25).
 
-Using Ultralytics YOLO? See [docs/guides/ultralytics.md](docs/guides/ultralytics.md) for `save_json` usage and id-matching tips.
+Using Ultralytics YOLO? The [verified guide](docs/guides/ultralytics.md) covers `save_json`, the category-id pitfall that
+silently breaks the numbers, and why `.pt` vs ONNX "differences" are often preprocessing
+([case study](docs/case-studies/yolo11n-pytorch-vs-onnx.md)).
 
 ### No ground truth?
 

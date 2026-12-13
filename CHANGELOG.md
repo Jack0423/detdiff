@@ -3,6 +3,7 @@
 ## [Unreleased]
 - Docs: real-model case study (torchvision Faster R-CNN MobileNetV3 800 px vs 320 px, 500 COCO val2017 images),
   with a reproducible script, committed predictions and a CI test that re-checks every quoted number.
+- Docs: Ultralytics guide verified end to end (id remapping, preprocessing pitfall) + YOLO11n PyTorch-vs-ONNX case study.
 - Packaging: project URLs and keywords on PyPI.
 
 ## [0.1.0] — 2026-12-13

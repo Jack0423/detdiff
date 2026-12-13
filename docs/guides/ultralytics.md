@@ -1,40 +1,71 @@
 # Using detdiff with Ultralytics YOLO models
 
-> **Status: untested here.** detdiff's CI does not install Ultralytics (it is AGPL-3.0 and pulls in PyTorch), so
-> the Ultralytics commands below come from its documentation and issue tracker, not from our test runs.
-> detdiff itself only reads the JSON files and never imports Ultralytics.
-> Corrections welcome via issues.
+> **Verified** on 2026-12-13 with ultralytics 8.4.236, the official `yolo11n.pt` (release v8.4.0, sha256
+> `0ebbc80d…44ee1`), onnx 1.23.2, onnxruntime 1.32.0, torch 2.11.0, CPU (macOS arm64), on 500 COCO val2017 images.
+> Every command below was run as shown. Ultralytics (AGPL-3.0) is used only as an external tool; detdiff never
+> imports it. Tip: `yolo settings sync=False` turns off Ultralytics' usage analytics.
 
-## Option A: your dataset already has COCO JSON annotations (recommended today)
+## Option A: your dataset has COCO JSON annotations (recommended)
 
-1. Run validation with both models and ask Ultralytics to save COCO-format predictions:
+1. Validate both models and save COCO-format predictions:
    ```bash
-   yolo val model=baseline.pt data=your_data.yaml save_json=True conf=0.001 name=baseline
-   yolo val model=candidate.onnx data=your_data.yaml save_json=True conf=0.001 name=candidate
+   yolo val model=yolo11n.pt   data=your_data.yaml save_json=True conf=0.001 batch=1 rect=False name=baseline
+   yolo val model=yolo11n.onnx data=your_data.yaml save_json=True conf=0.001 batch=1 rect=False name=candidate
    ```
-   Each run writes a `predictions.json` (COCO results format) in its run directory. A low `conf` keeps enough
-   detections for AP to be meaningful; detdiff applies its own operating threshold (`--conf`, default 0.25).
-2. Compare:
+   Each run writes `runs/detect/<name>/predictions.json`. Keep `conf` low so AP is meaningful; detdiff applies its
+   own operating threshold (`--conf`, default 0.25). **Use the same `batch`/`rect` for both** — see "Pitfall 2".
+2. **Fix the category ids** (see "Pitfall 1"), then compare:
    ```bash
    detdiff compare --gt instances_val.json \
-     --baseline runs/detect/baseline/predictions.json \
-     --candidate runs/detect/candidate/predictions.json \
+     --baseline baseline_fixed.json --candidate candidate_fixed.json \
      --images path/to/val/images --report report.html --max-class-recall-drop 0.05
    ```
 
-**Check the ids first.** detdiff requires every `image_id` and `category_id` in the predictions to match the
-ground-truth file. How Ultralytics derives these ids depends on the dataset and version (for COCO it maps its
-80 class indices to COCO's 91 category ids; for custom datasets image ids are typically derived from file names).
-If detdiff reports `image_id ... is not in the ground truth`, the ids don't line up — remap them with a few
-lines of Python before comparing.
+## Pitfall 1: category ids silently differ from your COCO JSON
+On a custom dataset (anything Ultralytics does not recognise as COCO itself), `predictions.json` uses
+`category_id = class index + 1` (1…N, in the order of `names:` in your data YAML) and `image_id = int(file stem)`
+when the stem is numeric. COCO-style annotation files often use other ids (COCO's own are 1…90 with gaps).
+**Most ids still exist in both files, so nothing fails loudly — the numbers are just wrong.** In our run, unfixed ids
+gave mAP 6.2% instead of 38.6%, with only a warning about 9 unknown ids.
+
+If your data YAML lists classes in the same order as the GT categories sorted by id (true when the YOLO labels
+were converted from that COCO file), remap like this:
+```python
+import json
+gt = json.load(open("instances_val.json"))
+coco_ids = [c["id"] for c in sorted(gt["categories"], key=lambda c: c["id"])]
+for src, dst in [("runs/detect/baseline/predictions.json", "baseline_fixed.json"),
+                 ("runs/detect/candidate/predictions.json", "candidate_fixed.json")]:
+    preds = json.load(open(src))
+    for p in preds:
+        p["category_id"] = coco_ids[p["category_id"] - 1]
+    json.dump(preds, open(dst, "w"))
+```
+Otherwise map by class *name* (`names:` in the YAML ↔ `categories[].name`). Check: after remapping, detdiff's mAP
+should be close to what `yolo val` printed (ours: 38.6% vs 37.9% from Ultralytics' own evaluator, which differs slightly
+from COCO's) and the "category ids not in ground truth" warning should be gone. Image ids: if your file stems are
+not numeric, map `file_name` → GT image id the same way.
+
+## Pitfall 2: ".pt and ONNX give different results" — check the preprocessing first
+Validating `.pt` with defaults (batch 16, rectangular batches: `model.val` sets `rect=True`) and `.onnx` (the validator
+forces exported formats to batch 1 and `rect=False`, i.e. 640×640 letterbox — ultralytics 8.4.236 source) on the same
+500 images, after fixing ids:
+
+| Comparison | mAP@50:95 | Objects lost / gained | Images changed |
+|---|---|---|---|
+| `.pt` default vs `.onnx` | 38.6% → 38.8% | 92 / 102 | 198 of 500 |
+| `.pt` with `batch=1 rect=False` vs `.onnx` | 38.8% → 38.8% | **0 / 0** | **0 of 500** (all 2,858 detections stable without GT) |
+
+The FP32 ONNX export itself changed nothing; the differences came from letterbox/rect preprocessing. Aggregate mAP
+hid this either way (+0.2 pp) — the per-object diff is what tells the two situations apart. Same story in
+[ultralytics#26269](https://github.com/ultralytics/ultralytics/issues/26269). Details:
+[case study](../case-studies/yolo11n-pytorch-vs-onnx.md).
 
 ## Option B: YOLO txt labels only (no COCO JSON)
-
-Not supported in v0.1. A YOLO txt importer (`labels/*.txt` with `class cx cy w h [conf]`) is the top item for
-v0.2. If you need it, open an issue (or 👍 an existing one) so we know it matters to you.
+Not supported yet. A YOLO txt importer (`labels/*.txt` with `class cx cy w h [conf]`) is being evaluated
+(it would remove Pitfall 1 entirely). If you need it, open an issue or 👍 an existing one.
 
 ## Option C: no ground truth (export / upgrade checks)
-
-To see what an ONNX/TensorRT export or a library upgrade changed, export predictions from both and omit `--gt`.
-detdiff then reports detections that are stable, disappeared, appeared or changed class, plus score shifts —
-behaviour differences, not accuracy.
+Omit `--gt`: `detdiff compare --baseline a.json --candidate b.json`. detdiff reports detections that are stable,
+disappeared, appeared or changed class, plus score shifts — behaviour differences, not accuracy. Category ids only
+need to be consistent between the two files.
