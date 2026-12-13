@@ -1,7 +1,7 @@
 # Contributing
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -e . pytest pytest-cov pycocotools ruff mypy build
+python -m venv .venv && .venv/bin/pip install -e . pytest pytest-cov pycocotools pyyaml ruff mypy build
 make check
 ```
 
