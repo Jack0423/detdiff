@@ -20,3 +20,10 @@
 
 ## Stop conditions
 Owner pauses or deletes the task; goal reached (directive §22 → maintenance mode, lower frequency).
+
+## Verification log
+- 2026-12-13: task created (daily 10:03 local). Manual "run now" dispatched a session → **trigger verified**.
+  The run stopped at `needs_input` before acquiring the lock: the task runs in the app's default permission mode
+  and waits for approval of its first shell command. **Owner action needed once**: open the task in the desktop
+  app (Scheduled → "VisionDiff 自動續作（每日）"), approve the tool prompts in that run (approvals are stored on the
+  task) or set its permission mode. Until then, runs will not progress unattended.

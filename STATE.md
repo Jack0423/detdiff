@@ -4,7 +4,7 @@
 - **Verified**: macOS arm64 Python 3.11 (dev) + 3.9 (clean wheel install). Linux/Windows not yet run.
 - **Remote**: none yet → blocked on B1 (see TASKS.md). Nothing published anywhere; no posts made.
 - **Reviews**: R1–R5 done (round cap reached). R5 fixes await verification in pre-release review T8 (D5).
-- **Automation**: Claude desktop scheduled task `visiondiff-autopilot` (daily 10:00), see docs/AUTOMATION.md.
+- **Automation**: scheduled task `visiondiff-autopilot` (daily 10:03) triggers OK but waits for a one-time owner permission approval (docs/AUTOMATION.md).
 - **Stars**: n/a (not public).
 - **Next action**: T1 (release workflow), then T2. Check whether B1 is resolved first (`git remote -v`).
 
