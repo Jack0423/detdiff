@@ -10,7 +10,7 @@ Run everything: `make check` (ruff lint + format check, mypy, pytest with covera
 ## Verified environments (actually run)
 | Date | Env | Result |
 |---|---|---|
-| 2026-12-13 | macOS 14 (arm64), Python 3.11.4, dev venv | 55 passed, coverage 97% |
+| 2026-12-13 | macOS 14 (arm64), Python 3.11.4, dev venv | 74 passed, coverage 98% (final pre-release) |
 | 2026-12-13 | macOS 14 (arm64), Python 3.9.6, clean venv from built wheel | 31 passed, 4 skipped (no pycocotools); `visiondiff demo` OK |
 
 | 2026-12-13 | macOS 14 arm64, clean venvs: Python 3.9.6 + 3.11.4 × (wheel, sdist) | install OK; README commands verbatim; exit codes demo=0, gate fail=1, pass=0, bad input=2, no-GT=0; `python -m visiondiff` OK |
@@ -18,6 +18,8 @@ Run everything: `make check` (ruff lint + format check, mypy, pytest with covera
 ## Release artifact audit (T9, 2026-12-13)
 `python -m build` + `twine check`: PASSED for wheel and sdist. Wheel contains only `visiondiff/*.py` + metadata/LICENSE;
 sdist adds README, pyproject, tests. grep for private paths/emails in both artifacts: 0 hits.
+Re-run on the final pre-release commit (after T8): wheel + sdist × Python 3.9/3.11 clean installs, demo exit 0,
+README compare (with `--markdown`) exit 1 as expected, 3 output files; private-data grep 0 hits.
 Known gap: README images use repo-relative paths, which PyPI cannot render → switch to absolute GitHub URLs once
 the repository exists (B1).
 

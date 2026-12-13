@@ -7,15 +7,14 @@
   (no tokens in repo). Done when: `pip install visiondiff` works from PyPI.
 
 ## Ready — v0.1.0 release prep (scope FROZEN, Amendment A1)
-1. [ ] **T8 Pre-release Codex review** — covers R5 fixes (D5), T1 release workflow, T2 size buckets, T3 Markdown
-   escaping, T7 AP indexing change. Done when: no open P0/P1 recorded in docs/REVIEWS.md.
-2. [ ] **T12 README image URLs** — after B1: absolute GitHub URLs so PyPI renders images.
-3. [ ] **T11 Tag v0.1.0** — after B1 (+B2 for PyPI), T8 and T12. Done when: RELEASE_CHECKLIST all ticked.
+1. [ ] **T12 README image URLs** — after B1: absolute GitHub URLs so PyPI renders images.
+2. [ ] **T11 Tag v0.1.0** — after B1 (+B2 for PyPI), T8 and T12. Done when: RELEASE_CHECKLIST all ticked.
 
 ## Deferred to v0.2 (only with user evidence; do NOT start before v0.1.0 is public)
 - T5 YOLO txt importer (strongest candidate per T10) · T4 GitHub Action wrapper · T6b torchvision / ONNX Runtime walkthroughs
 
 ## Done
+- [x] T8 pre-release Codex review: 3 rounds (T8-1..3), no open P0/P1 in code (2026-12-13)
 - [x] T6a Ultralytics guide (docs only, marked untested) (2026-12-13)
 - [x] T10 user & channel research → docs/USER_RESEARCH.md, launch notes in docs/GROWTH.md (2026-12-13)
 - [x] T9 local pre-release verification (no container runtime available → Linux/Windows only via CI after B1) (2026-12-13)

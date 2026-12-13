@@ -78,3 +78,8 @@ New P1s introduced by T8-1 fixes, both fixed:
 | Exact-IoU shortcut leaked into AP → mAP differed from COCOeval (0.70 → 1.00) | shortcut only at operating point (`op_iou`); AP uses COCO float math | `test_ap_keeps_cocoeval_float_behaviour_for_identical_boxes` |
 | 1e-12 tolerance let IoU-0 boxes pair at `--iou 1e-13` | operating point/pairing always require IoU > 0 | `test_operating_point_never_matches_disjoint_boxes`, `test_no_gt_pairing_requires_overlap` |
 Tests: 74 passed; COCO-val-scale results unchanged.
+
+## T8-3 — 2026-12-13 — Pre-release review, round 3 / final (commit 1ed5191)
+Both T8-2 fixes verified (AP equals COCOeval on all 10 thresholds for the tiny-box case; no pairing of disjoint
+boxes at `--iou 1e-13` or `0`). **Verdict: no release-blocking P0/P1 remaining in code.** Remaining release items
+are owner-only (B1 GitHub, B2 PyPI, GitHub settings) and T12 (absolute README image URLs after B1).
