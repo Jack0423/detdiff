@@ -6,7 +6,7 @@ fake testimonials, unsolicited DMs, spam. Only post on authorized accounts and f
 ## Metrics log (only verified numbers, from the GitHub API)
 | Date | Stars | Forks | Views 14d (uniq) | Clones 14d (uniq) | Issues | Note |
 |---|---|---|---|---|---|---|
-| 2026-12-13 | 0 | 0 | 0 (0) | n/a | 0 | repo made public, v0.1.0 GitHub release |
+| 2026-12-13 | 0 | 0 | 0 (0) | n/a | 0 | repo made public, v0.1.0 GitHub release; PyPI 0.1.0 published |
 
 ## Experiments
 | # | Hypothesis | Action | Measure | Status |

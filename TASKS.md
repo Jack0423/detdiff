@@ -1,9 +1,6 @@
 # Tasks (highest priority first; "done when" is the acceptance test)
 
 ## Blocked on owner (one-time account steps)
-- [ ] **B2 PyPI** — owner adds the pending trusted publisher on pypi.org and sets repo variable `PYPI_PUBLISH=true`
-  (exact values: docs/RELEASE_CHECKLIST.md). Then: run Release for tag v0.1.0, approve, verify, switch README to
-  `pip install detdiff`. Done when: `pip install detdiff==0.1.0` works in a clean venv.
 - [ ] **B3 Launch posts in the owner's own words** — Show HN / Reddit forbid or restrict AI-written and
   self-promotional posts; drafts of facts only in docs/GROWTH.md. The agent does not post there.
 
@@ -15,6 +12,7 @@
 - T5 YOLO txt importer (strongest candidate per T10) · T4 GitHub Action wrapper · T6b torchvision / ONNX Runtime walkthroughs
 
 ## Done
+- [x] B2 PyPI: detdiff 0.1.0 published via trusted publishing (owner-approved); clean installs py3.9/3.11 verified (2026-12-13)
 - [x] B1 GitHub repo Jack0423/detdiff public; CI green on ubuntu/macOS/windows; Pages demo; rulesets (2026-12-13)
 - [x] T12 absolute README image URLs; T11 v0.1.0 GitHub release (PyPI pending B2) (2026-12-13)
 - [x] Release-gate Codex review REL-1/REL-2: rename to detdiff (PyPI collision), no P0/P1 (2026-12-13)

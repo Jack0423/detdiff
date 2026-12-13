@@ -3,7 +3,10 @@
 **Git diff for object detection models.** Compare two versions of an object detector on the same images and see
 exactly which **images, objects and classes got worse** — then fail CI when it is too much.
 
+[![PyPI](https://img.shields.io/pypi/v/detdiff)](https://pypi.org/project/detdiff/)
+[![Python](https://img.shields.io/pypi/pyversions/detdiff)](https://pypi.org/project/detdiff/)
 [![CI](https://github.com/Jack0423/detdiff/actions/workflows/ci.yml/badge.svg)](https://github.com/Jack0423/detdiff/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 **[Live demo report](https://jack0423.github.io/detdiff/)** (synthetic data, opens in your browser)
 
 ![detdiff report: mAP improved while one class regressed](https://raw.githubusercontent.com/Jack0423/detdiff/main/docs/assets/report-summary.jpg)
@@ -49,7 +52,7 @@ and dedicated to the public domain (CC0); predictions are simulated, not from a 
 ## Quick start (under a minute)
 
 ```bash
-pip install "detdiff @ git+https://github.com/Jack0423/detdiff@v0.1.0"
+pip install detdiff
 detdiff demo          # writes ./detdiff_demo/report.html
 ```
 

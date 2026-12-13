@@ -9,7 +9,8 @@
 ## Each run (bounded)
 1. `python3 scripts/agent_lock.py acquire` — exit 3 means another run is active → stop immediately.
 2. Follow AGENTS.md resume procedure; do at most 3 tasks from TASKS.md or ~2h, whichever comes first.
-3. `make check` must be green before every commit; never push/publish unless the step is authorized in STATE.md.
+3. `make check` must be green before every commit. Releases follow docs/RELEASE_CHECKLIST.md "Release procedure":
+   the agent may tag after a reviewed, green release PR; PyPI publishing always waits for the owner's deployment approval.
 4. Update STATE.md (incl. a one-line run entry) and commit; `python3 scripts/agent_lock.py release`.
 5. If usage limits are hit: commit what is green, write the blocker to STATE.md, release lock, stop. No retries.
 6. If nothing valuable is unblocked: record "idle" in STATE.md and stop without creating changes.

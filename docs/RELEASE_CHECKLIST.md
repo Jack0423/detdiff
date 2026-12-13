@@ -7,8 +7,23 @@
 - [ ] Version bumped in `src/detdiff/__init__.py`; CHANGELOG updated; known limitations current
 - [ ] Tag `vX.Y.Z`; GitHub release; PyPI upload via trusted publishing (only once authorized)
 
+## Release procedure (maintainer agent; owner keeps the final PyPI gate)
+When to release: only when `main` has user-visible fixes/features worth shipping (a reproduced user bug fix is
+reason enough; docs-only changes are not). Patch releases for fixes, minor releases for features (after the freeze
+is lifted by user evidence).
+1. Branch `release/vX.Y.Z`: bump `src/detdiff/__init__.py`, date CHANGELOG, refresh screenshots if UI changed.
+2. PR → Codex pre-release review (mandatory, max 3 rounds, no open P0/P1) → CI green → merge.
+3. Run this checklist on the merged commit (clean-venv install of the built wheel and sdist, README commands).
+4. `git tag -a vX.Y.Z -m "detdiff X.Y.Z"` on that commit and push the tag. The Release workflow re-runs the CI
+   matrix, builds, and pauses at the `pypi` environment.
+5. Tell the owner (Traditional Chinese) with the direct run link: *Review deployments → pypi → Approve and deploy*.
+   The agent never approves deployments.
+6. After publish: verify `pip install detdiff==X.Y.Z && detdiff demo` in a clean venv; create the GitHub release
+   from the `dist` artifact of the **same run that published** (so hashes match PyPI) with SHA256SUMS; update STATE.md.
+A failed or rejected publish is never retried blindly: diagnose, record in STATE.md, ask the owner if it is auth.
+
 ## PyPI Trusted Publishing (owner, one time; PyPI account required)
-Publishing is **off** until the repository variable `PYPI_PUBLISH` is `true`; until then a `v*` tag runs CI + build
+Done 2026-12-13 (`PYPI_PUBLISH=true`). Publishing is skipped whenever the repository variable `PYPI_PUBLISH` is not `true`; until then a `v*` tag runs CI + build
 and skips the publish job, so no failing upload is ever attempted.
 
 1. Sign in at https://pypi.org (enable 2FA) → *Your projects* → *Publishing* → **Add a new pending publisher**
