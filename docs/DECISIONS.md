@@ -22,3 +22,9 @@ Clearly labelled as simulated everywhere it appears.
 R5 (3rd round) found 3 P1 edge cases; fixed with tests, but no 4th round for this milestone. v0.1.0 is not released
 until the separate mandatory pre-release review (T8) confirms no open P0/P1. If T8 finds more P1s in the same
 area, pause the release and simplify (e.g. drop the conflicting COCO quirks from the operating point entirely).
+
+## D6 — 2026-12-13 — Keep the v0.1.0 freeze despite the YOLO-txt gap
+T10 shows Ultralytics users (largest pool) often have YOLO txt labels, which v0.1 cannot read. Options: (a) add
+the importer to v0.1 (delays release, new unreviewed code), (b) ship v0.1 with COCO JSON + an honest guide and
+make the importer the first post-release change (v0.1.1/v0.2) once real users confirm it. Chosen (b), per owner
+Amendment A1 (no feature growth before market validation). Revisit immediately if early users ask for it.
