@@ -57,6 +57,10 @@ def test_published_numbers(data: Path) -> None:
     assert (o["regressed"], o["fixed"], o["new_fp"], o["removed_fp"]) == (761, 56, 252, 901)
     sizes = {b["bucket"]: (b["gt"], b["regressed"], b["fixed"]) for b in r["sizes"]}
     assert sizes == {"small": (1524, 305, 4), "medium": (1429, 378, 26), "large": (825, 78, 26)}
+    recalls = {b["bucket"]: (round(b["base_recall"], 3), round(b["cand_recall"], 3)) for b in r["sizes"]}
+    assert recalls == {"small": (0.236, 0.039), "medium": (0.650, 0.404), "large": (0.829, 0.766)}
+    assert (round(o["base_precision"], 3), round(o["cand_precision"], 3)) == (0.645, 0.743)
+    assert (r["overall"]["regressed_images"], r["counts"]["images"]) == (314, 500)
     cls = {c["name"]: (c["gt"], c["base_tp"], c["cand_tp"]) for c in r["classes"]}
     assert cls["person"][0] == 1094 and cls["car"] == (189, 115, 53) and cls["cow"] == (71, 56, 31)
 
@@ -79,6 +83,8 @@ def test_matches_pycocotools(data: Path) -> None:
             e.summarize()
             assert r[f"{key}_ap"] == pytest.approx(e.stats[0], abs=1e-12)
             assert r[f"{key}_ap50"] == pytest.approx(e.stats[1], abs=1e-12)
+            # AP_S quoted in the doc: 14.3% -> 2.5%
+            assert round(e.stats[3], 3) == {"base": 0.143, "cand": 0.025}[key]
 
 
 def test_class_rows_quoted_in_doc(data: Path) -> None:
@@ -181,3 +187,8 @@ def test_class_ranking_skips_tiny_classes(data: Path, capsys: pytest.CaptureFixt
     assert "toothbrush" not in head and "scissors" not in head  # 7 and 4 GT objects: not ranked
     assert "(GT " in head
     assert "toothbrush" in tail and "--min-class-gt 0" in tail
+
+
+def test_sparse_class_count_quoted_in_doc(data: Path) -> None:
+    classes = _run(data, 0.5)["classes"]
+    assert (sum(1 for c in classes if c["gt"] < 20), len(classes)) == (26, 80)

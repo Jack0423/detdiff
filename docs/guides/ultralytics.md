@@ -30,10 +30,15 @@ gave mAP 6.2% instead of 38.6%, and detdiff 0.1 only warned about 9 unknown ids.
 predictions (`batch=1 rect=False`, detdiff defaults IoU 0.5 / score 0.25) only 49% of 2,042 class-agnostic matches
 carry the GT box's id, 95% would if the ids were 1-based class indices, so it warns and points here.
 
-**Only remap when needed.** When Ultralytics recognises the dataset as COCO it already writes COCO ids — remapping
-those again corrupts them. Remap only if detdiff warns that the ids may be misaligned (or the "category ids not in
-ground truth" warning appears). Map by class **name**, using the class list the model was trained with (`names:` in
-the data YAML used for validation, which must match the checkpoint's class order) and the GT category names:
+**Decide by rule, not by the warning.** In ultralytics 8.4.236 (`models/yolo/detect/val.py`) the validator writes
+COCO's 91-style ids only when the `val:` path in your data YAML contains `coco` **and** ends with `/val2017.txt` or
+`/test-dev2017.txt`. For every other dataset it writes `class index + 1`. So:
+- official COCO val2017/test-dev via a `*.txt` image list → ids are already COCO ids: **do not remap**;
+- anything else → ids are `index + 1` → remap **every** predictions file from that run, by class **name**, using the
+  class list the model was trained with (`names:` in the data YAML, which must match the checkpoint's class order)
+  and the GT category names.
+detdiff's misalignment warning is a safety net, not the decision rule (it needs enough overlapping detections and can
+miss partial shifts).
 ```python
 import json
 import yaml  # pip install pyyaml
@@ -61,7 +66,7 @@ forces exported formats to batch 1 and `rect=False`, i.e. 640×640 letterbox —
 
 | Comparison | mAP@50:95 | Objects lost / gained | Images changed |
 |---|---|---|---|
-| `.pt` default vs `.onnx` | 38.6% → 38.8% | 92 / 102 | 198 of 500 |
+| `.pt` default vs `.onnx` | 38.6% → 38.8% | 92 / 102 | 282 of 500 (198 with a regression) |
 | `.pt` with `batch=1 rect=False` vs `.onnx` | 38.8% → 38.8% | **0 / 0** | **0 of 500** (all 2,858 operating-point detections stable without GT) |
 
 The FP32 ONNX export changed no decision at the operating point (378 of the 2,858 detections differ only by float

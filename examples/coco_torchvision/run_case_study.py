@@ -16,6 +16,7 @@ import hashlib
 import json
 import platform
 import random
+import re
 import statistics
 import time
 import urllib.request
@@ -62,7 +63,10 @@ def make_subset(ann_path: Path, n: int, seed: int, out: Path) -> dict:
 def fetch_images(images: list[dict], cache: Path) -> None:
     cache.mkdir(parents=True, exist_ok=True)
     for im in images:
-        dst = cache / im["file_name"]
+        name = str(im["file_name"])
+        if not re.fullmatch(r"[0-9]{12}\.jpg", name):  # COCO val2017 naming; never a path
+            raise SystemExit(f"unexpected image file name: {name!r}")
+        dst = cache / name
         if dst.exists() and dst.stat().st_size > 0:
             continue
         url = im["coco_url"]

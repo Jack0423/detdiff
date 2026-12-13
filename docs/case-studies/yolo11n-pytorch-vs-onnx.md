@@ -15,9 +15,9 @@ change. Did the export break something? This comes up repeatedly (e.g.
   score ≥ 0.25. detdiff's mAP equals pycocotools on these files.
 
 ## Results
-| Comparison | mAP@50:95 | AP@50 | Objects lost / gained | New / removed FP | Images changed |
+| Comparison | mAP@50:95 | AP@50 | Objects lost / gained | New / removed FP | Images with any change |
 |---|---:|---:|---:|---:|---:|
-| `.pt` (val defaults: batch 16, rect) → `.onnx` | 38.6% → 38.8% | 53.9% → 54.2% | 92 / 102 | 222 / 218 | 198 of 500 |
+| `.pt` (val defaults: batch 16, rect) → `.onnx` | 38.6% → 38.8% | 53.9% → 54.2% | 92 / 102 | 222 / 218 | 282 of 500 (198 with a regression) |
 | `.pt` (`batch=1 rect=False`) → `.onnx` | 38.8% → 38.8% | 54.2% → 54.2% | **0 / 0** | **0 / 0** | **0 of 500** |
 
 Without ground truth (`detdiff compare --baseline … --candidate …`), the second pair is 2,858 operating-point
@@ -27,7 +27,7 @@ runs differ by one detection out of ~82,600.
 
 ## What it means
 - At the operating point, the FP32 ONNX export makes the same decisions as the PyTorch model on these images.
-- The first row's differences — ~200 objects flipping on 40% of the images — come entirely from preprocessing:
+- The first row's differences — ~200 objects flipping, on 282 of 500 images — come entirely from preprocessing:
   Ultralytics validates `.pt` with rectangular batches but forces exported models to a 640×640 letterbox.
 - The aggregate number hides both facts: +0.2 pp mAP looks like "the same" in row 1 although 194 objects changed,
   and it cannot tell you that row 2 changes no decision at all. The per-object diff answers both in one command.
