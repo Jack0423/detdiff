@@ -1,0 +1,41 @@
+# User & channel research — T10 (2026-12-13)
+
+Purpose: find real people with the problem and legitimate channels to reach them, before building more.
+All sources checked 2026-12-13. Threads were read directly (not just search snippets).
+
+## Evidence of the problem in the wild
+| Source | Who / when | What they needed | How they did it | Signal |
+|---|---|---|---|---|
+| [ultralytics#26269](https://github.com/ultralytics/ultralytics/issues/26269) | user, Sep 2026 | `.pt` vs exported ONNX gave different detections on the same image | wrote a 37-line script: count detections, match boxes by IoU, measure box shift (≤12.1 px) and confidence shift (≤0.169) | **exact VisionDiff no-GT use case, solved by hand** |
+| [ultralytics#22457](https://github.com/ultralytics/ultralytics/issues/22457) | user, Oct 2025 | YOLO11 vs YOLOv8: same metrics, looser boxes on large objects | eyeballed screenshots | maintainer asked for **side-by-side predictions at identical thresholds** + AP **by size bucket** — what VisionDiff outputs (T2) |
+| [ultralytics discussion #16914](https://github.com/orgs/ultralytics/discussions/16914) | user, Oct 2024 | same weights, different predictions after library upgrade broke their pipeline | compared images by eye; later bisected versions | regression detection across library versions (a CI gate would have caught it) |
+| [ultralytics#5037](https://github.com/ultralytics/ultralytics/issues/5037) | user, Sep 2023 | "How to compare two model accuracy?" (100 vs 200 epochs) | aggregate metrics only; closed as stale | basic need; answer was aggregate-only |
+| Papers: incremental learning drops "person"/"chair" 10–20% while mAP drop is small ([Shmelkov et al. ICCV 2017](https://openaccess.thecvf.com/content_ICCV_2017/papers/Shmelkov_Incremental_Learning_of_ICCV_2017_paper.pdf)); negative samples raise one class and drop another by 40% ([arXiv 2407.00018](https://arxiv.org/pdf/2407.00018)) | research | per-class regressions hidden by mAP | per-class AP tables | confirms the phenomenon, not tool demand |
+
+### What this changes
+1. **The largest user pool is Ultralytics YOLO users**, and their natural output is `save_txt` (YOLO txt) or
+   `yolo val save_json=True` (COCO JSON). v0.1 supports the JSON route → a short, *tested* walkthrough for
+   `save_json` is the cheapest adoption win (T6 docs-only, allowed under the freeze as docs). A YOLO txt importer
+   (T5) is the strongest v0.2 candidate.
+2. **Behaviour diff without GT (export/upgrade checks) is a real, separate use case** (#26269, #16914). Messaging
+   should lead with two scenarios: "what did INT8/ONNX export change?" and "what did retraining break?".
+3. Users currently compare **by eye or ad-hoc scripts**; maintainers ask for same-threshold side-by-side output.
+   VisionDiff's report is exactly that artefact → it can be linked as a helpful answer *only where it genuinely
+   answers an open question*, disclosed as the author's tool (never spam closed/stale threads).
+
+### Still unproven (be honest)
+- Willingness to install a new tool vs. writing a 40-line script. Measure post-launch: PyPI downloads, issues,
+  stars per visitor.
+- No Reddit/HN user-voice threads found in this round (search engines returned mirrors/papers).
+
+## Channels (rules as found; re-check right before posting)
+| Channel | Fit | Rules / constraints | Plan |
+|---|---|---|---|
+| GitHub topics + PyPI keywords | passive search | none | set topics at repo creation: computer-vision, object-detection, model-evaluation, regression-testing, coco, yolo, onnx, quantization, mlops |
+| Show HN ([official rules](https://news.ycombinator.com/showhn.html)) | dev audience, needs "try it now" | must be something people can try; no landing pages; no vote solicitation; reposts only for significant changes; reportedly HN asks that Show HN text not be LLM-written (unverified) | **owner posts in their own words** after PyPI release; draft below is notes only |
+| r/computervision | core audience | official rules not retrievable from here (only mirrors); mirrors show showcase posts are common; r/opensource now bars AI-related promotion ([report](https://runtimewire.com/article/r-opensource-bars-ai-projects-and-requires-a-year-of-maintenance-for-promotion)) | check sidebar first; one disclosed post; skip r/opensource |
+| Ultralytics GitHub Discussions "Show and tell" / relevant open issues | largest user pool | answer only open, on-topic questions; disclose authorship | after T6 walkthrough exists |
+| Awesome lists (awesome-mlops etc.) | long-tail discovery | typically require established, used tools | **wait** until there are real users/stars; otherwise it is spam |
+| dev.to / blog tutorial "Find what your INT8 export broke" | search traffic | allowed | write after release, with real reproducible example |
+
+No account for any channel is available to the agent; all posting is an owner action or waits for authorization.

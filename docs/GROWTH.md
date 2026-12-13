@@ -18,4 +18,12 @@ fake testimonials, unsolicited DMs, spam. Only post on authorized accounts and f
 | G5 | Show HN / r/computervision (rules permitting, disclosed as author) | practitioners | one post per channel, no repeats | stars delta 7 days |
 
 ## Prepared but not posted
-Nothing posted anywhere yet. Posting requires an authorized account; drafts go here first.
+Nothing posted anywhere yet. Posting requires an authorized account. Evidence and channel rules: docs/USER_RESEARCH.md.
+
+### Launch notes (talking points, not final copy — Show HN text should be written by the owner)
+- Problem in one line: "mAP went up, but did anything break?" — retraining/INT8/ONNX can silently drop a class.
+- Two scenarios: (1) with ground truth → which objects were lost/gained, per class and size, CI gate;
+  (2) without ground truth → what an export or library upgrade changed (cf. ultralytics#26269, where a user wrote a script for exactly this).
+- Proof points (all verifiable): zero dependencies; AP equals pycocotools in tests; 5k images / 1M detections in ~30 s on a laptop CPU; one offline HTML file.
+- Honest limits: COCO JSON input only (YOLO txt planned); boxes only; synthetic demo data.
+- Ask for feedback, never for stars or votes.
