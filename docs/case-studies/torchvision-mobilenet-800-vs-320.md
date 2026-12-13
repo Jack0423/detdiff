@@ -85,8 +85,8 @@ appear. At score ≥ 0.7 the pattern holds (recall 44.7% → 28.1%, precision 78
 
 ## What we changed in detdiff because of this
 detdiff 0.1.0's terminal and Markdown "largest per-class recall drops" list was topped by exactly those tiny classes
-(`toothbrush`, `scissors` with 4 GT). Real data made the problem obvious; the next release ranks classes with enough
-support and always shows the GT count. (Tracked in the repository's TASKS.md.)
+(`toothbrush`, `scissors` with 4 GT). Real data made the problem obvious; since detdiff 0.2.0 the summary ranks only classes with
+≥ 10 GT objects (`--min-class-gt`), shows each class's GT count, and says how many small classes were left out.
 
 ## Reproduce it
 ```bash

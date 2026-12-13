@@ -103,3 +103,78 @@ def test_threshold_sensitivity_quoted_in_doc(data: Path, conf: float, expected: 
     o = _run(data, conf)["overall"]
     got = (o["base_recall"], o["cand_recall"], o["base_precision"], o["cand_precision"])
     assert tuple(round(x, 3) for x in got) == expected
+
+
+def _remap(data: Path, src: str, mapping) -> Path:  # type: ignore[no-untyped-def]
+    preds = json.loads((data / src).read_text())
+    for p in preds:
+        p["category_id"] = mapping(p["category_id"])
+    out = data / f"remapped_{src}"
+    out.write_text(json.dumps(preds))
+    return out
+
+
+def test_aligned_ids_give_no_alignment_warning(data: Path) -> None:
+    r = _run(data, 0.5)
+    a = r["diagnostics"]["category_agreement"]["baseline"]
+    assert a["overlapping_detections"] > 1000 and a["agreement"] > 0.8
+    assert not any("misaligned" in w for w in r["warnings"])
+
+
+def test_shifted_ids_are_detected(data: Path) -> None:
+    """Real failure mode from the Ultralytics guide: ids written as 1-based class indices instead of COCO ids."""
+    gt = json.loads((data / "gt.json").read_text())
+    index_of = {c["id"]: i + 1 for i, c in enumerate(sorted(gt["categories"], key=lambda c: c["id"]))}
+    path = _remap(data, "baseline_800.json", lambda cid: index_of[cid])
+    out = data / "shifted.json"
+    assert (
+        main(
+            [
+                "compare",
+                "--gt",
+                str(data / "gt.json"),
+                "--baseline",
+                str(path),
+                "--candidate",
+                str(data / "candidate_320.json"),
+                "--json",
+                str(out),
+                "--report",
+                "",
+            ]
+        )
+        == 0
+    )
+    r = json.loads(out.read_text())
+    a = r["diagnostics"]["category_agreement"]
+    # person (id 1) and ids 1-11 coincide under the shift, so raw agreement stays near 0.43; the index reading wins
+    assert a["baseline"]["agreement"] < 0.5 and a["baseline"]["agreement_if_1_based_index"] > 0.8
+    assert a["candidate"]["agreement"] > 0.8
+    warn = r["warnings"][0]
+    assert "baseline look misaligned" in warn and "1-based class indices" in warn
+    assert not any("candidate look misaligned" in w for w in r["warnings"])
+
+
+def test_class_ranking_skips_tiny_classes(data: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert (
+        main(
+            [
+                "compare",
+                "--gt",
+                str(data / "gt.json"),
+                "--baseline",
+                str(data / "baseline_800.json"),
+                "--candidate",
+                str(data / "candidate_320.json"),
+                "--conf",
+                "0.5",
+                "--report",
+                "",
+            ]
+        )
+        == 0
+    )
+    out = capsys.readouterr().out
+    ranked = out.split("largest per-class recall drops")[1].split("most regressed images")[0]
+    assert "toothbrush" not in ranked and "scissors" not in ranked  # 7 and 4 GT objects
+    assert "(GT " in ranked and "with fewer GT objects also dropped" in ranked

@@ -437,7 +437,7 @@ def test_markdown_summary_content():
     cand = [P(1, 2, 50, 50), P(2, 1, 30, 30)]
     r = compare(ds, base, cand)
     r["gates"] = evaluate(r, Gates(max_class_recall_drop=0.1))
-    md = render_markdown(r, top=5, title="PR #1")
+    md = render_markdown(r, top=5, title="PR #1", min_gt=1)
     assert "**❌ Regression gate failed (1/1)**" in md
     assert "| Recall | 100.0% | 50.0% | -50.0 pp 🔻 |" in md
     assert "| small | 2 | -50.0 pp 🔻 | 1 | 0 | 1 | 0 |" in md
@@ -549,3 +549,19 @@ def test_safe_stream_replaces_only_unencodable_chars():
             return None
 
     assert _SafeStream(NoneSink()).write("≥") is None  # no int() coercion of a None return
+
+
+def test_alignment_warning_rules():
+    from detdiff.diff import _alignment_warning
+
+    base = {"overlapping_detections": 500, "agreement_if_0_based_index": 0.0}
+    ok = {**base, "agreement": 0.9, "agreement_if_1_based_index": 0.9}  # GT ids are 1..K: identity == index
+    assert _alignment_warning("baseline", ok) is None
+    few = {**base, "overlapping_detections": 29, "agreement": 0.0, "agreement_if_1_based_index": 0.0}
+    assert _alignment_warning("baseline", few) is None
+    low = {**base, "agreement": 0.3, "agreement_if_1_based_index": 0.35}
+    w = _alignment_warning("baseline", low)
+    assert w and "misaligned" in w and "class indices" not in w
+    shifted = {**base, "agreement": 0.6, "agreement_if_1_based_index": 0.9}  # person-dominated shift
+    w = _alignment_warning("candidate", shifted)
+    assert w and "candidate look misaligned" in w and "1-based class indices" in w

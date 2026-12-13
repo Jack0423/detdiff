@@ -48,6 +48,8 @@ and dedicated to the public domain (CC0); predictions are simulated, not from a 
 - **One file to share.** A self-contained, offline HTML report (no CDN, no server) plus a JSON file for scripts.
 - **Zero dependencies, any framework.** Pure Python ≥ 3.9. Works on prediction files, so it never loads or runs
   model weights — PyTorch, ONNX Runtime, TensorRT, TFLite, Ultralytics or anything else that can write COCO JSON.
+- **Catches broken inputs.** Warns when a prediction file's category ids look misaligned with the ground truth
+  (e.g. class indices instead of COCO ids, a common silent error with Ultralytics exports) and suggests the fix.
 - **Trustworthy numbers.** AP@50 and mAP@50:95 match `pycocotools` COCOeval exactly in the test suite
   (random data with crowd regions and score ties).
 
@@ -120,7 +122,7 @@ Checked 2026-12-13 against each project's documentation; corrections welcome.
 detdiff is deliberately narrow. If you need to curate datasets or explore embeddings, use FiftyOne; use
 detdiff to answer "what did this model change break?" quickly and in CI.
 
-## Limitations (v0.1)
+## Limitations (v0.2)
 
 - 2D axis-aligned boxes only (no masks, keypoints, rotated boxes).
 - COCO JSON input only (YOLO txt import is being evaluated; tell us in an issue if you need it).
