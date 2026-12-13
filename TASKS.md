@@ -7,21 +7,19 @@
   (no tokens in repo). Done when: `pip install visiondiff` works from PyPI.
 
 ## Ready — v0.1.0 release prep (scope FROZEN, Amendment A1)
-1. [ ] **T9 Local pre-release verification** — clean-venv installs (wheel + sdist) on Python 3.9 and 3.11, every README
-   command run verbatim, wheel/sdist content audit (no secrets/private paths), exit codes checked from a shell,
-   Linux run if a local container runtime exists. Done when: results recorded in docs/TESTING.md.
-2. [ ] **T7 Performance check** — COCO-val-sized synthetic data (5k images, ~500k dets); document runtime/memory.
-   Done when: numbers + environment in docs/TESTING.md (a release blocker only if unusably slow).
-3. [ ] **T10 User & channel research** — who has this problem, where they talk, which channels allow an author post.
+1. [ ] **T10 User & channel research** — who has this problem, where they talk, which channels allow an author post.
    Done when: docs/USER_RESEARCH.md with sources + launch drafts in docs/GROWTH.md (drafts only, nothing posted).
-4. [ ] **T8 Pre-release Codex review** — covers R5 fixes (D5), T1 release workflow, T2 size buckets, T3 Markdown
-   escaping, T9 findings. Done when: no open P0/P1 recorded in docs/REVIEWS.md.
-5. [ ] **T11 Tag v0.1.0** — after B1 (+B2 for PyPI) and T8. Done when: RELEASE_CHECKLIST all ticked.
+2. [ ] **T8 Pre-release Codex review** — covers R5 fixes (D5), T1 release workflow, T2 size buckets, T3 Markdown
+   escaping, T7 AP indexing change. Done when: no open P0/P1 recorded in docs/REVIEWS.md.
+3. [ ] **T11 Tag v0.1.0** — after B1 (+B2 for PyPI) and T8. Done when: RELEASE_CHECKLIST all ticked.
 
 ## Deferred to v0.2 (only with user evidence; do NOT start before v0.1.0 is public)
 - T4 GitHub Action wrapper · T5 YOLO txt importer · T6 exporter walkthroughs (T6 may be done as docs-only if research shows it is the main adoption barrier)
 
 ## Done
+- [x] T9 local pre-release verification (no container runtime available → Linux/Windows only via CI after B1) (2026-12-13)
+- [x] T7 performance: 5k images / 1M dets in 30 s, 0.8 GB (AP indexing fix, identical results) (2026-12-13)
+- [ ] (after B1) README image URLs → absolute GitHub URLs so PyPI renders them
 - [x] T3 `--markdown` summary (escaped user text, size buckets, gates); tests incl. injection cases. Review in T8 (2026-12-13)
 - [x] T2 size buckets: recall/FP diff by COCO size, overall + per class, JSON + HTML panel; hand-checked test. Not Codex-reviewed yet → include in T8 (2026-12-13)
 - [x] T1 release workflow (`release.yml`, tag/version check, wheel test, trusted publishing); structural tests; actionlint in CI — actionlint itself unverified until B1 (2026-12-13)

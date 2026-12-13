@@ -130,10 +130,20 @@ def average_precision(
     Returns ``{category: [ap_at_thr0, ...]}``; ``None`` where the category has no regular GT (COCO's ``-1``).
     """
     gt_g, dt_g = group(gts), group(dets)
-    imgs = sorted(set(image_ids), key=_id_key)
+    # COCO visits images in sorted id order; only (image, category) pairs with GT or detections can contribute.
+    rank = {img: r for r, img in enumerate(sorted(set(image_ids), key=_id_key))}
+    imgs_by_cat: dict[Any, list[Any]] = defaultdict(list)
+    npos_by_cat: dict[Any, int] = defaultdict(int)
+    for img, cat in set(gt_g) | set(dt_g):
+        if img in rank:
+            imgs_by_cat[cat].append(img)
+    for (img, cat), bs in gt_g.items():
+        if img in rank:
+            npos_by_cat[cat] += sum(1 for b in bs if not b.ignore)
     result: dict[Any, list[float | None]] = {}
     for cat in categories:
-        npos = sum(1 for (i, c), bs in gt_g.items() if c == cat for b in bs if not b.ignore)
+        npos = npos_by_cat.get(cat, 0)
+        imgs = sorted(imgs_by_cat.get(cat, []), key=rank.__getitem__)
         aps: list[float | None] = []
         for thr in thresholds:
             if npos == 0:
