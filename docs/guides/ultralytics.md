@@ -30,6 +30,7 @@ gave mAP 6.2% instead of 38.6%, and detdiff 0.1 only warned about 9 unknown ids.
 predictions (`batch=1 rect=False`, detdiff defaults IoU 0.5 / score 0.25) only 49% of 2,042 class-agnostic matches
 carry the GT box's id, 95% would if the ids were 1-based class indices, so it warns and points here.
 
+Ultralytics writes 1-based indices; other exporters may write 0-based ones (detdiff's warning says which reading fits).
 If your data YAML lists classes in the same order as the GT categories sorted by id (true when the YOLO labels
 were converted from that COCO file), remap like this:
 ```python
@@ -40,7 +41,7 @@ for src, dst in [("runs/detect/baseline/predictions.json", "baseline_fixed.json"
                  ("runs/detect/candidate/predictions.json", "candidate_fixed.json")]:
     preds = json.load(open(src))
     for p in preds:
-        p["category_id"] = coco_ids[p["category_id"] - 1]
+        p["category_id"] = coco_ids[p["category_id"] - 1]  # 1-based indices; use [p["category_id"]] for 0-based
     json.dump(preds, open(dst, "w"))
 ```
 Otherwise map by class *name* (`names:` in the YAML ↔ `categories[].name`). Check: after remapping, detdiff's mAP

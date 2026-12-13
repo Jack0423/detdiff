@@ -188,7 +188,7 @@ def category_agreement(ds: Dataset, preds: list[Box], s: Settings) -> dict[str, 
     """Class-agnostic sanity check of category ids (a symptom detector, not proof).
 
     Per image, the top ``max_dets`` detections at the operating point (score >= conf) are matched one-to-one to
-    regular GT boxes, class-agnostically, greedily by IoU (IoU >= the operating IoU). ``agreement`` is the share of
+    regular GT boxes, class-agnostically, greedily by IoU (IoU > 0 and >= the operating IoU). ``agreement`` is the share of
     matched pairs whose category ids are equal. The same pairs are also scored as if the predicted ids were 0- or
     1-based indices into the GT category ids sorted ascending; those readings are only computed when the predicted
     ids are structurally index-like (all ints in range, and the reading is not the identity).
@@ -223,7 +223,7 @@ def category_agreement(ds: Dataset, preds: list[Box], s: Settings) -> dict[str, 
                 (o, i, j)
                 for i, d in enumerate(dets)
                 for j, g in enumerate(gts)
-                if (o := plain_iou(d, g)) >= s.iou - 1e-12
+                if (o := plain_iou(d, g)) > 0 and o >= s.iou - 1e-12  # same overlap rule as the operating point
             ),
             key=lambda t: (-t[0], t[1], t[2]),
         )
@@ -261,7 +261,12 @@ def _alignment_warning(label: str, a: dict[str, Any]) -> str | None:
         best = max(alts.values())
         winners = [d for d, v in alts.items() if v == best]
         # The index reading must be good in absolute terms and at least halve the disagreement; ties give no hint.
-        if len(winners) == 1 and best >= ALIGNMENT_WARN_BELOW and (1 - best) <= 0.5 * (1 - agree) + 1e-9:
+        if (
+            len(winners) == 1
+            and best > agree + 1e-9
+            and best >= ALIGNMENT_WARN_BELOW
+            and (1 - best) <= 0.5 * (1 - agree) + 1e-9
+        ):
             hint = (winners[0], best)
     if agree >= ALIGNMENT_WARN_BELOW and hint is None:
         return None

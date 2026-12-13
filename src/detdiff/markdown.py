@@ -107,7 +107,10 @@ def render_markdown(
         if skipped:
             names = ", ".join(f"{esc(c['name'])} ({_pp(c['delta_recall'])}, GT {c['gt']})" for c in skipped[:3])
             more = f" and {len(skipped) - 3} more" if len(skipped) > 3 else ""
-            lines += [f"Also dropped, fewer than {min_gt} GT objects (noisy): {names}{more}.", ""]
+            lines += [
+                f"Also dropped, fewer than {min_gt} GT objects (noisy): {names}{more} (`--min-class-gt 0` ranks all).",
+                "",
+            ]
         imgs = [i for i in r["images"] if i["severity"] > 0][:top]
         if imgs:
             lines += [

@@ -631,6 +631,23 @@ def test_markdown_names_low_support_drops_and_override():
     r = compare(ds, base, cand)
     md = render_markdown(r)
     assert "| c1 | 12 |" in md and "| c2 | 3 |" not in md
-    assert "Also dropped, fewer than 10 GT objects (noisy): c2 (-66.7 pp" in md
+    assert "Also dropped, fewer than 10 GT objects (noisy): c2 (-66.7 pp" in md and "`--min-class-gt 0` ranks all" in md
     md_all = render_markdown(r, min_gt=0)
     assert "| c2 | 3 |" in md_all and "Also dropped" not in md_all
+
+
+def test_alignment_no_hint_without_improvement_and_no_disjoint_evidence():
+    """Codex PR#1 round 2: identical agreement must not suggest a remap; IoU 0 pairs are not evidence."""
+    from detdiff.diff import Settings, _alignment_warning, category_agreement, compare
+    from detdiff.io import Box
+
+    assert _alignment_warning("baseline", _align(1.0, one=1.0)) is None
+    ds = _gt_ds([1, 3], [(i, 1, 0) for i in range(30)])
+    preds = [Box(i, 1, 0, 0, 10, 10, score=0.9) for i in range(30)]
+    a = category_agreement(ds, preds, Settings())
+    assert a["agreement"] == 1.0 and a["agreement_if_1_based_index"] == 1.0
+    assert not compare(ds, preds, preds)["warnings"]
+    disjoint = [Box(i, 3, 80, 80, 10, 10, score=0.9) for i in range(30)]
+    a = category_agreement(ds, disjoint, Settings(iou=0.0))
+    assert a["matched_pairs"] == 0 and a["agreement"] is None
+    assert not any("misaligned" in w for w in compare(ds, disjoint, disjoint, Settings(iou=0.0))["warnings"])
