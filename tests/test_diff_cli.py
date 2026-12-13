@@ -369,3 +369,49 @@ def test_image_href_falls_back_to_file_uri(monkeypatch, tmp_path):
     monkeypatch.setattr(rep.os.path, "relpath", boom)
     href = image_href(tmp_path / "r.html", tmp_path, "a.jpg")
     assert href is not None and href.startswith("file://")
+
+
+def test_size_buckets_hand_checked():
+    from visiondiff.diff import size_bucket
+
+    assert [size_bucket(a) for a in (0, 1023.9, 1024, 9215.9, 9216, 1e12)] == [
+        "small",
+        "small",
+        "medium",
+        "medium",
+        "large",
+        "large",
+    ]
+    gts = [
+        G(1, 1, 0, 0, 10, 10, uid=0),  # small (100 px^2): baseline hit, candidate miss -> regressed
+        G(1, 1, 200, 200, 40, 40, uid=1),  # medium (1600): missed by both
+        Box(1, 1, 400, 400, 100, 100, 1.0, False, 2, False, 500.0),  # box is large, but area field 500 -> small
+        G(2, 1, 0, 0, 100, 100, uid=3),  # large: fixed by candidate
+    ]
+    base = [P(1, 1, 0, 0), P(1, 1, 400, 400, w=100, h=100), P(2, 1, 600, 600, w=50, h=50)]  # last: medium FP
+    cand = [P(1, 1, 400, 400, w=100, h=100), P(2, 1, 0, 0, w=100, h=100), P(1, 1, 700, 700, w=5, h=5)]  # small FP
+    r = compare(ds_with(gts, cats=(1,)), base, cand)
+    sz = {row["bucket"]: row for row in r["sizes"]}
+    assert (sz["small"]["gt"], sz["small"]["base_tp"], sz["small"]["cand_tp"]) == (2, 2, 1)
+    assert (sz["small"]["regressed"], sz["small"]["fixed"], sz["small"]["delta_recall"]) == (1, 0, -0.5)
+    assert (sz["small"]["cand_fp"], sz["small"]["new_fp"]) == (1, 1)
+    assert (sz["medium"]["gt"], sz["medium"]["base_recall"], sz["medium"]["base_fp"]) == (1, 0.0, 1)
+    assert (sz["medium"]["removed_fp"], sz["medium"]["max_area"]) == (1, 96.0**2)
+    assert (sz["large"]["gt"], sz["large"]["fixed"], sz["large"]["max_area"]) == (1, 1, None)
+    # Buckets partition the totals, and per-class rows carry the same breakdown.
+    for k in ("gt", "base_tp", "cand_tp", "fixed", "regressed", "base_fp", "cand_fp", "new_fp", "removed_fp"):
+        assert sum(row[k] for row in r["sizes"]) == r["overall"][k]
+    assert r["classes"][0]["sizes"] == r["sizes"]
+    assert "sizes-panel" in render(r, Path("r.html"))
+
+
+def test_gt_area_field_is_kept_from_file(tmp_path):
+    gt = {
+        "images": [{"id": 1, "file_name": "a.jpg", "width": 10, "height": 10}],
+        "categories": [{"id": 1, "name": "x"}],
+        "annotations": [{"id": 1, "image_id": 1, "category_id": 1, "bbox": [0, 0, 100, 100], "area": 50}],
+    }
+    p = tmp_path / "gt.json"
+    p.write_text(json.dumps(gt))
+    (g,) = load_ground_truth(p).annotations
+    assert g.size_area == 50 and g.area == 10000

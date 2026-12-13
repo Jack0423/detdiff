@@ -11,6 +11,33 @@ from .io import Box, Dataset
 from .matching import IOU_THRS_COCO, Match, average_precision, group, iou, match_image, plain_iou
 
 LOC_MIN_IOU = 0.1  # TIDE's background threshold: same-class overlap in [0.1, thr) counts as localization error
+# COCO size buckets (pixels^2). COCO's ranges share their endpoints; here they partition: [0, 32^2), [32^2, 96^2), rest.
+SIZE_BUCKETS = (("small", 0.0, 32.0**2), ("medium", 32.0**2, 96.0**2), ("large", 96.0**2, float("inf")))
+_SIZE_COUNTS = ("gt", "base_tp", "cand_tp", "fixed", "regressed", "base_fp", "cand_fp", "new_fp", "removed_fp")
+
+
+def size_bucket(area: float) -> str:
+    """COCO size bucket of an area: GT uses the annotation's area, detections their box area."""
+    for name, _lo, hi in SIZE_BUCKETS:
+        if area < hi:
+            return name
+    return SIZE_BUCKETS[-1][0]
+
+
+def _size_table() -> dict[str, dict[str, int]]:
+    return {name: dict.fromkeys(_SIZE_COUNTS, 0) for name, _, _ in SIZE_BUCKETS}
+
+
+def _size_rows(table: dict[str, dict[str, int]]) -> list[dict[str, Any]]:
+    rows = []
+    for name, lo, hi in SIZE_BUCKETS:
+        t = table[name]
+        row: dict[str, Any] = {"bucket": name, "min_area": lo, "max_area": None if hi == float("inf") else hi, **t}
+        for tag in ("base", "cand"):
+            row[f"{tag}_recall"] = _ratio(t[f"{tag}_tp"], t["gt"])
+        row["delta_recall"] = _delta(row["base_recall"], row["cand_recall"])
+        rows.append(row)
+    return rows
 
 
 @dataclass
@@ -173,6 +200,7 @@ def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Se
         }
         for c in cats + extra_cats
     }
+    sizes: dict[Any, dict[str, dict[str, int]]] = {c: _size_table() for c in per_cls}
 
     for g in regular:
         b, c = base["gt_hit"].get(g.uid), cand["gt_hit"].get(g.uid)
@@ -183,16 +211,21 @@ def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Se
             (False, False): "both_miss",
         }[(b is not None, c is not None)]
         im, pc = per_img[g.image_id], per_cls[g.category_id]
+        sz = sizes[g.category_id][size_bucket(g.size_area)]
         pc["gt"] += 1
+        sz["gt"] += 1
         for tag, m in (("base", b), ("cand", c)):
             im[tag]["tp" if m else "fn"] += 1
             pc[f"{tag}_tp"] += bool(m)
+            sz[f"{tag}_tp"] += bool(m)
         if status == "fixed":
             im["gained_tp"] += 1
             pc["fixed"] += 1
+            sz["fixed"] += 1
         elif status == "regressed":
             im["lost_tp"] += 1
             pc["regressed"] += 1
+            sz["regressed"] += 1
         obj = {"cls": g.category_id, "bbox": g.as_list(), "status": status}
         if b:
             obj["base"] = _box_json(b.det, iou=round(b.iou, 4))
@@ -206,6 +239,7 @@ def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Se
         for d, _kind in res["fps"]:
             per_img[d.image_id][tag]["fp"] += 1
             per_cls[d.category_id][f"{tag}_fp"] += 1
+            sizes[d.category_id][size_bucket(d.area)][f"{tag}_fp"] += 1
 
     # FP diff: one-to-one pairing per (image, class); unpaired candidate FPs are new, unpaired baseline FPs removed.
     bfp: dict[tuple[Any, Any], list[tuple[Box, str]]] = defaultdict(list)
@@ -223,10 +257,12 @@ def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Se
             im["base_fp"].append(_box_json(d, type=kinds[id(d)], change="removed"))
             im["removed_fp"] += 1
             per_cls[key[1]]["removed_fp"] += 1
+            sizes[key[1]][size_bucket(d.area)]["removed_fp"] += 1
         for d in only_c:
             im["cand_fp"].append(_box_json(d, type=kinds[id(d)], change="new"))
             im["new_fp"] += 1
             per_cls[key[1]]["new_fp"] += 1
+            sizes[key[1]][size_bucket(d.area)]["new_fp"] += 1
         for x, y, _ in pairs:
             im["base_fp"].append(_box_json(x, type=kinds[id(x)], change="persisting"))
             im["cand_fp"].append(_box_json(y, type=kinds[id(y)], change="persisting"))
@@ -248,6 +284,7 @@ def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Se
             row[f"{tag}_ap"] = _mean(aps) if aps and aps[0] is not None else None
         for m in ("precision", "recall", "f1", "ap50", "ap"):
             row[f"delta_{m}"] = _delta(row[f"base_{m}"], row[f"cand_{m}"])
+        row["sizes"] = _size_rows(sizes[c])
         classes.append(row)
 
     overall: dict[str, Any] = {"gt": len(regular)}
@@ -271,6 +308,12 @@ def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Se
         overall[f"delta_{m}"] = _delta(overall[f"base_{m}"], overall[f"cand_{m}"])
     for k in ("fixed", "regressed", "new_fp", "removed_fp"):
         overall[k] = sum(r[k] for r in classes)
+
+    total_sizes = _size_table()
+    for tbl in sizes.values():
+        for name, counts in tbl.items():
+            for k, v in counts.items():
+                total_sizes[name][k] += v
 
     images = []
     for im in per_img.values():
@@ -305,6 +348,7 @@ def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Se
             "cand_kept": len(cand["kept"]),
         },
         "overall": overall,
+        "sizes": _size_rows(total_sizes),
         "classes": classes,
         "images": images,
         "warnings": warnings,

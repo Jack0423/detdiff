@@ -13,7 +13,7 @@ demo.py: synthetic dataset + simulated predictions (CC0, seeded)
 |---|---|
 | `io.py` | Parse COCO GT / results JSON; validate ids, numbers (finite), box sizes (≥0); `InputError` → exit 2 |
 | `matching.py` | `match_image` replicates `COCOeval.evaluateImg` (bbox, area "all"); `average_precision` replicates `accumulate` (101-pt) |
-| `diff.py` | Operating-point matching for both models, GT status transitions, FP pairing/typing, per-class & per-image stats, no-GT behaviour diff |
+| `diff.py` | Operating-point matching for both models, GT status transitions, FP pairing/typing, per-class, per-size-bucket & per-image stats, no-GT behaviour diff |
 | `policy.py` | Gates: absolute 0–1 drops, fail iff `drop > limit`; GT required |
 | `report.py` | HTML template; data JSON-escaped (`<`,`>`,`&`,U+2028/9); DOM built with `textContent`; CSP blocks network; image hrefs relative, percent-encoded, confined to `--images` dir |
 | `cli.py` | `compare`, `demo`; exit 0/1/2 |

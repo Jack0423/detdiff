@@ -27,6 +27,7 @@ class Box:
     iscrowd: bool = False
     uid: int = -1  # stable index within its source file
     ignore: bool = False  # COCO "gtIgnore": crowd, or GT area outside COCO's "all" range
+    gt_area: float | None = None  # the annotation's "area" field (segment area), used for size buckets
 
     def __post_init__(self) -> None:
         if self.iscrowd and not self.ignore:
@@ -35,6 +36,11 @@ class Box:
     @property
     def area(self) -> float:
         return self.w * self.h
+
+    @property
+    def size_area(self) -> float:
+        """Area used for size buckets: the GT "area" field when given (as COCOeval), else the box area."""
+        return self.gt_area if self.gt_area is not None else self.area
 
     def as_list(self) -> list[float]:
         return [round(self.x, 2), round(self.y, 2), round(self.w, 2), round(self.h, 2)]
@@ -143,7 +149,7 @@ def load_ground_truth(path: str | Path) -> Dataset:
             raise InputError(f"{where}: 'iscrowd' must be 0 or 1, got {crowd!r}")
         area = _num(ann["area"], f"{where}.area") if ann.get("area") is not None else w * h
         ignore = bool(crowd) or not (0 <= area <= COCO_AREA_MAX)
-        ds.annotations.append(Box(iid, cid, x, y, w, h, 1.0, bool(crowd), len(ds.annotations), ignore))
+        ds.annotations.append(Box(iid, cid, x, y, w, h, 1.0, bool(crowd), len(ds.annotations), ignore, area))
     return ds
 
 

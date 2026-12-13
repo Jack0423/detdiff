@@ -106,6 +106,7 @@ input,select{background:var(--bg);color:var(--fg);border:1px solid var(--line);b
   <div id="gates"></div>
   <div id="warnings"></div>
   <div class="cards" id="cards"></div>
+  <section class="panel" id="sizes-panel" hidden><h2>By object size (COCO buckets)</h2><div style="overflow:auto"><table id="sizes"></table></div></section>
   <section class="panel"><h2>Per-class changes</h2><div style="overflow:auto"><table id="classes"></table></div></section>
   <section class="panel"><h2>Images ranked by regression</h2>
     <div class="split">
@@ -158,6 +159,19 @@ if (GT) {
   $("cards").append(card("Stable detections", O.stable, "same class, IoU ≥ thr"), card("Disappeared", O.disappeared, "in baseline only", O.disappeared ? "warn" : "mut"),
     card("Appeared", O.appeared, "in candidate only", O.appeared ? "warn" : "mut"), card("Class changed", O.class_changed, "same box, other class", O.class_changed ? "warn" : "mut"),
     card("Images changed", O.changed_images, `of ${D.counts.images}`), card("Mean score shift", O.mean_score_delta == null ? "–" : (O.mean_score_delta > 0 ? "+" : "") + O.mean_score_delta.toFixed(3), "stable detections only"));
+}
+
+// Size buckets (ground-truth mode only)
+if (GT && D.sizes) {
+  $("sizes-panel").hidden = false;
+  const area = (r) => r.max_area == null ? `≥ ${Math.sqrt(r.min_area)}²` : (r.min_area ? `${Math.sqrt(r.min_area)}²–${Math.sqrt(r.max_area)}²` : `< ${Math.sqrt(r.max_area)}²`);
+  const t = $("sizes");
+  t.append(el("thead", {}, el("tr", {}, ...["Size", "Area (px)", "GT", "Recall", "Δ recall", "Lost", "Gained", "FP", "New FP", "Removed FP"].map((h) => el("th", {}, h)))));
+  const tb = el("tbody");
+  for (const r of D.sizes) tb.append(el("tr", {}, el("td", {}, r.bucket), el("td", { class: "mut" }, area(r)), el("td", {}, r.gt), el("td", {}, pct(r.cand_recall)),
+    el("td", { class: cls(r.delta_recall) }, sgn(r.delta_recall)), el("td", { class: r.regressed ? "bad" : "mut" }, r.regressed), el("td", { class: r.fixed ? "good" : "mut" }, r.fixed),
+    el("td", {}, `${r.base_fp} → ${r.cand_fp}`), el("td", { class: r.new_fp ? "bad" : "mut" }, r.new_fp), el("td", { class: r.removed_fp ? "good" : "mut" }, r.removed_fp)));
+  t.append(tb);
 }
 
 // Class table

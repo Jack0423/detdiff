@@ -33,6 +33,8 @@ Every regressed image is one click away, with baseline and candidate side by sid
 - **Diff, not just metrics.** Every ground-truth object is classified as *gained* (FN→TP), *lost* (TP→FN), *both hit*
   or *both missed*; every false positive as *new*, *removed* or *persisting*, and typed (duplicate, class confusion,
   localization, background). Images are ranked by how much they regressed.
+- **Where it broke.** Recall and FP changes are split by COCO object size (small < 32², medium < 96², large),
+  overall and per class — e.g. "INT8 lost 20 small objects, none large".
 - **CI-ready.** Thresholds such as `--max-class-recall-drop 0.05` return exit code `1` when crossed.
 - **One file to share.** A self-contained, offline HTML report (no CDN, no server) plus a JSON file for scripts.
 - **Zero dependencies, any framework.** Pure Python ≥ 3.9. Works on prediction files, so it never loads or runs
@@ -106,6 +108,8 @@ VisionDiff to answer "what did this model change break?" in seconds and in CI.
 - COCO JSON input only; YOLO txt and other importers are planned.
 - No-GT mode lists only images where at least one model produced a detection.
 - FP typing follows TIDE-like heuristics; it describes overlap, not the cause of an error.
+- Size buckets are operating-point counts (recall, FPs), not COCO AP_S/M/L. GT objects use the annotation's `area`
+  field (box area when absent), detections their box area; buckets are half-open so each object counts once.
 
 ## Contributing
 
