@@ -150,3 +150,18 @@ Codex 職責：獨立審查程式碼、驗證演算法、找未覆蓋邊界、�
    remains. Record weekly: stars, forks, traffic, referrers, PyPI downloads, real user feedback. At 1,000 stars,
    switch to stable maintenance. The owner is contacted only for account authorization, security issues, extra
    costs or blockers the agent cannot remove.
+
+## Amendment A3 (owner, 2026-12-14) — package release gate separated from external-document review
+1. The **package** release gate keeps the full P0/P1 rule. Package scope: source code, algorithms, CLI, dependencies,
+   packaging, security, tests, CI, and the README / PyPI feature description (the README is the PyPI long description).
+2. **Standalone guides and case studies** (`docs/guides/`, `docs/case-studies/`, `examples/`) have their own review
+   process. Ordinary documentation edge cases there do not block an unrelated package release.
+3. External documents with a security, data-destruction or materially misleading-results risk must be fixed, taken
+   down, or clearly marked unverified. Such a risk is never simply ignored.
+4. The 3-rounds-per-batch cap stays. Re-classifying a finding to escape a real quality requirement is forbidden: a
+   package-scope finding stays package-scope.
+5. v0.2.0: one release review with an explicit package scope; if it passes, tag and give the owner the PyPI
+   deployment approval link.
+6. Unfinished guide reviews are a separate task and do not block other development or operations.
+7. Future questions about review scope and process may be decided by the agent together with Codex, by risk and
+   actual impact, without asking the owner each time (record them in docs/DECISIONS.md).

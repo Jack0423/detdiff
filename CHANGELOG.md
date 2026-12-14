@@ -1,13 +1,13 @@
 # Changelog
 
-## [0.2.0] — unreleased (on `main`; PyPI has 0.1.0)
+## [0.2.0] — 2026-12-14
 - **Category-id sanity check** (ground-truth mode): per model, detections at the operating point are matched
   one-to-one, class-agnostically, to GT boxes; if few carry the GT box's category id, or reading the ids as 0-/1-based
   class indices clearly explains the disagreement, detdiff warns (a symptom: misaligned ids or heavy class confusion)
   and, for index-like ids, suggests the remap. Found while verifying the Ultralytics guide, where misaligned ids
   silently gave mAP 6.2% instead of 38.6%.
 - Terminal and Markdown "largest per-class recall drops" rank only classes with ≥ 10 GT objects (`--min-class-gt`,
-  `0` ranks all), show GT counts, and name up to three of the dropped low-support classes plus the count of the rest. Found in the torchvision case study.
+  `0` removes the minimum; the five largest drops are shown either way), show GT counts, and name up to three of the dropped low-support classes plus the count of the rest. Found in the torchvision case study.
 - JSON contract: new top-level `diagnostics.category_agreement` (ground-truth mode only; rates are `null` when not
   computable). All existing keys, class rows, metrics and gate results are unchanged; `warnings` may contain the new
   message. Strict parsers that reject unknown keys need updating.

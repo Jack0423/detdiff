@@ -9,7 +9,7 @@ exactly which **images, objects and classes got worse** — then fail CI when it
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/Jack0423/detdiff/blob/main/LICENSE)
 **[Live demo report](https://jack0423.github.io/detdiff/)** (synthetic data, opens in your browser) ·
 **[Real-model case study](https://github.com/Jack0423/detdiff/blob/main/docs/case-studies/torchvision-mobilenet-800-vs-320.md)**: a 3× faster torchvision detector on
-500 COCO images keeps large objects but loses 305 of 1,524 small ones — accuracy numbers re-checked in CI.
+500 COCO images keeps most large-object recall but loses 305 of 1,524 small objects (at `--conf 0.5`) — accuracy numbers re-checked in CI.
 
 ![detdiff report: mAP improved while one class regressed](https://raw.githubusercontent.com/Jack0423/detdiff/main/docs/assets/report-summary.jpg)
 
@@ -48,7 +48,7 @@ and dedicated to the public domain (CC0); predictions are simulated, not from a 
 - **One file to share.** A self-contained, offline HTML report (no CDN, no server) plus a JSON file for scripts.
 - **Zero dependencies, any framework.** Pure Python ≥ 3.9. Works on prediction files, so it never loads or runs
   model weights — PyTorch, ONNX Runtime, TensorRT, TFLite, Ultralytics or anything else that can write COCO JSON.
-- **Flags suspicious inputs** (0.2, unreleased). Warns when a prediction file's category ids may be misaligned with the ground truth
+- **Flags suspicious inputs.** Warns when a prediction file's category ids may be misaligned with the ground truth
   (e.g. class indices instead of COCO ids, a silent error we hit with Ultralytics custom-dataset predictions) and,
   when the ids look like class indices, suggests the remap. It is a heuristic check, not a guarantee.
 - **Trustworthy numbers.** AP@50 and mAP@50:95 match `pycocotools` COCOeval exactly in the test suite
@@ -57,8 +57,7 @@ and dedicated to the public domain (CC0); predictions are simulated, not from a 
 ## Quick start (under a minute)
 
 ```bash
-pip install detdiff          # 0.1.0 on PyPI; for the unreleased 0.2 features below:
-# pip install "detdiff @ git+https://github.com/Jack0423/detdiff"
+pip install detdiff
 detdiff demo          # writes ./detdiff_demo/report.html
 ```
 
@@ -113,7 +112,7 @@ the two models are paired one-to-one by IoU to decide which are new. Full rules:
 
 Checked 2026-12-13 against each project's documentation; corrections welcome.
 
-| | detdiff 0.1 | FiftyOne | TIDE | pycocotools |
+| | detdiff 0.2 | FiftyOne | TIDE | pycocotools |
 |---|---|---|---|---|
 | Two-model, per-object diff | yes | via the community [Model Comparison plugin](https://docs.voxel51.com/plugins/plugins_ecosystem/model_comparison.html) | no (one model's error breakdown) | no |
 | Built-in CI thresholds / exit codes | yes | no (scriptable via its Python API) | no | no |
@@ -130,7 +129,7 @@ detdiff to answer "what did this model change break?" quickly and in CI.
 - COCO JSON input only (YOLO txt import is being evaluated; tell us in an issue if you need it).
 - With `--images`, the report links to your image files by relative path; share the image folder alongside the
   HTML (images are not embedded). The image list shows at most 2,000 entries (use the filter box).
-- AP matches pycocotools to within 1e-12 in our tests; CI runs on every push and pull request.
+- AP matches pycocotools to within 1e-12 in our tests; CI runs on every pull request and every push to `main`.
 - No-GT mode lists only images where at least one model produced a detection.
 - FP typing follows TIDE-like heuristics; it describes overlap, not the cause of an error.
 - Size buckets are operating-point counts (recall, FPs), not COCO AP_S/M/L. GT objects use the annotation's `area`
@@ -139,7 +138,7 @@ detdiff to answer "what did this model change break?" quickly and in CI.
 ## How this project is built
 
 detdiff is developed and maintained with heavy AI assistance (Claude Code as primary developer, OpenAI Codex as
-independent reviewer), under human ownership. Every change runs the full test suite and CI on Linux, macOS and
+independent reviewer), under human ownership. Every change to `main` runs the full test suite and CI on Linux, macOS and
 Windows; metric code is checked against pycocotools. Review notes are public in [docs/REVIEWS.md](https://github.com/Jack0423/detdiff/blob/main/docs/REVIEWS.md).
 Bug reports from real use are the most valuable contribution.
 

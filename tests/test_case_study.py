@@ -13,6 +13,7 @@ import pytest
 from detdiff.cli import main
 
 FIX = Path(__file__).parent / "fixtures" / "coco_val2017_500"
+pytestmark = pytest.mark.skipif(not FIX.is_dir(), reason="case-study fixture not shipped in the sdist")
 
 
 @pytest.fixture(scope="module")

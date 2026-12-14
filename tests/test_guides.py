@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 GUIDE = Path(__file__).resolve().parents[1] / "docs" / "guides" / "ultralytics.md"
+pytestmark = pytest.mark.skipif(not GUIDE.is_file(), reason="guides are not shipped in the sdist")
 
 
 def _snippet() -> str:

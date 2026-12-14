@@ -130,3 +130,13 @@ Real-data check: unfixed Ultralytics ids → 49% agreement, 95% as 1-based indic
 | 1 | P1 quick steps said "official COCO" instead of the resolved-path rule; P1 numeric file stems ≠ GT image ids (silent, mAP 100% → 0%); P2 CHANGELOG low-support wording | image ids always mapped by file name; resolved-path wording; CHANGELOG fixed; `tests/test_guides.py` runs the guide snippet verbatim |
 | 2 | P1 stale `predictions.json` after Ultralytics auto-increments run dirs; P1 COCO-id runs vs GT with other category ids; P2 string YAML keys | stale-run note; COCO ids decoded via `COCO91` table → class name → GT id (Codex confirmed table = `coco80_to_coco91_class()`); key normalisation; real-COCO-category tests |
 | 3 (final) | P1 duplicate GT category names silently overwritten; P1 no-GT mode: `001.jpg` and `1.jpg` both become image id 1 | **Release stays paused (D11)**; afterwards: assert on duplicate names (tested), uniqueness note in Option C, P2 wording — unreviewed |
+
+## REL020c — 2026-12-14 — 0.2.0 package-scoped release review (Amendment A3), new batch
+- Scope: src/, pyproject.toml, tests/, .github/workflows/, Makefile, README.md (PyPI description), CHANGELOG.md,
+  LICENSE, built wheel/sdist. Guides/case studies/examples on the separate external-docs track (A3 §3 risks: none noticed).
+- Round 1 (0811963): no P0/P1. P2: README "keeps large objects" overstated (82.9% → 76.6%) → "keeps most large-object
+  recall … at --conf 0.5"; P2: CI-trigger wording vs ci.yml → fixed; P3: comparison header 0.1 → 0.2; P3:
+  "--min-class-gt 0 ranks all" implied unlimited output (top 5 shown) → reworded. Codex verified unchanged legacy JSON
+  metrics and gate outcomes, sdist test skips, wheel metadata.
+- Round 2 (0285bb2): fixes confirmed, no regression; one P3 wording ("top 5 shown") applied. Release-blocking P0/P1: none.
+

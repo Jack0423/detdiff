@@ -631,7 +631,10 @@ def test_markdown_names_low_support_drops_and_override():
     r = compare(ds, base, cand)
     md = render_markdown(r)
     assert "| c1 | 12 |" in md and "| c2 | 3 |" not in md
-    assert "Also dropped, fewer than 10 GT objects (noisy): c2 (-66.7 pp" in md and "`--min-class-gt 0` ranks all" in md
+    assert (
+        "Also dropped, fewer than 10 GT objects (noisy): c2 (-66.7 pp" in md
+        and "`--min-class-gt 0` removes the minimum; top 5 shown" in md
+    )
     md_all = render_markdown(r, min_gt=0)
     assert "| c2 | 3 |" in md_all and "Also dropped" not in md_all
 
