@@ -123,7 +123,7 @@ def _print_summary(
                 )
                 more = f" and {len(skipped) - 3} more" if len(skipped) > 3 else ""
                 w(
-                    f"  also dropped, fewer than {min_gt} GT objects (noisy): {names}{more}; --min-class-gt 0 ranks all\n"
+                    f"  also dropped, fewer than {min_gt} GT objects (noisy): {names}{more}; --min-class-gt 0 ranks every class\n"
                 )
         imgs = [i for i in r["images"] if i["severity"] > 0][:top]
         if imgs:
