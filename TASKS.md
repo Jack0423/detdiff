@@ -4,7 +4,8 @@
 - B3 Show HN / Reddit posts in the owner's own words — welcome but not required; growth must not depend on it.
 
 ## Ready — Amendment A2/A3 priorities (highest first)
-1. [ ] **R020 Release 0.2.0** (A3): package-scoped release review REL020c → tag → owner approves PyPI deployment.
+1. [ ] **R020 Release 0.2.0** (A3): REL020c done (no P0/P1) → tag v0.2.0 → owner approves PyPI deployment →
+   verify clean install from PyPI.
 2. [ ] **E1 Evidence review: YOLO txt importer / exporters / GitHub Action** — count concrete demand (competitor
    issues, discussions) and friction measured in C1/C2; Codex challenges; decide build/skip per item (DECISIONS).
 3. [ ] **U1 First-run UX + listing** — README/PyPI metadata vs actual features, keywords, project URLs, demo.
