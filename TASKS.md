@@ -4,9 +4,9 @@
 - B3 Show HN / Reddit posts in the owner's own words — welcome but not required; growth must not depend on it.
 
 ## Ready — Amendment A2 priorities (highest first)
-1. [ ] **R020 Resume the 0.2.0 release** (paused, D10): new independent Codex release-review batch of the
-   docs fix made after REL020 round 3 (docs/guides/ultralytics.md quick steps), then RELEASE_CHECKLIST procedure;
-   owner approves the PyPI deployment. Afterwards: README install line back to plain `pip install detdiff`.
+1. [ ] **R020 Resume the 0.2.0 release** (paused, D10 → D11): REL020b done (3 rounds, guide-only P1s left in
+   round 3, guards added since, unreviewed). Needs the owner's call on D11, then a new batch (R020c) or release per
+   RELEASE_CHECKLIST; owner approves the PyPI deployment. Afterwards: README install line back to plain `pip install detdiff`.
 2. [ ] **E1 Evidence review: YOLO txt importer / exporters / GitHub Action** — count concrete demand (competitor
    issues, discussions) and friction measured in C1/C2; Codex challenges; decide build/skip per item (DECISIONS).
 3. [ ] **U1 First-run UX + listing** — README/PyPI metadata vs actual features, keywords, project URLs, demo.

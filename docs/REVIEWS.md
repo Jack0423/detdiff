@@ -123,3 +123,10 @@ Real-data check: unfixed Ultralytics ids → 49% agreement, 95% as 1-based indic
 | 1 | P1 guide recipe could corrupt already-correct COCO ids (re-remap; IndexError on 90) | conditional, name-based remap tested verbatim; plus P2 absolute README links, precise ONNX claim, narrowed CI-coverage claim |
 | 2 | P1 guide relied on the heuristic warning; P1 example downloader used annotation file names as paths | rule from Ultralytics source; `[0-9]{12}.jpg` guard (tested); P2 image counts, tests for every quoted accuracy number |
 | 3 (final) | P1 quick steps still conditional on the warning; "val path" must be the resolved path | **Release paused (D10)**; docs fixed afterwards, unreviewed |
+
+## REL020b — 2026-12-14 — New release-review batch for the 0.2.0 guide fix (3 rounds) → release stays paused (D11)
+| Round | P0/P1 | Resolution |
+|---|---|---|
+| 1 | P1 quick steps said "official COCO" instead of the resolved-path rule; P1 numeric file stems ≠ GT image ids (silent, mAP 100% → 0%); P2 CHANGELOG low-support wording | image ids always mapped by file name; resolved-path wording; CHANGELOG fixed; `tests/test_guides.py` runs the guide snippet verbatim |
+| 2 | P1 stale `predictions.json` after Ultralytics auto-increments run dirs; P1 COCO-id runs vs GT with other category ids; P2 string YAML keys | stale-run note; COCO ids decoded via `COCO91` table → class name → GT id (Codex confirmed table = `coco80_to_coco91_class()`); key normalisation; real-COCO-category tests |
+| 3 (final) | P1 duplicate GT category names silently overwritten; P1 no-GT mode: `001.jpg` and `1.jpg` both become image id 1 | **Release stays paused (D11)**; afterwards: assert on duplicate names (tested), uniqueness note in Option C, P2 wording — unreviewed |

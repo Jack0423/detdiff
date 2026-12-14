@@ -8,6 +8,7 @@ fake testimonials, unsolicited DMs, spam. Only post on authorized accounts and f
 |---|---|---|---|---|---|---|
 | 2026-12-13 | 0 | 0 | 0 (0) | n/a | 0 | repo made public, v0.1.0 GitHub release; PyPI 0.1.0 published |
 | 2026-12-13 (late) | 0 | 0 | 0 (0) | 0 (0) | 0 | traffic API not yet populated; pypistats 404 (package too new); C1/C2 case studies published |
+| 2026-12-14 | 0 | 0 | 0 (0) | 0 (0) | 0 | pypistats: 84 downloads (day = week = month; first data, likely mostly mirrors/bots — not user evidence); no referrers |
 
 ## Experiments
 | # | Hypothesis | Action | Measure | Status |

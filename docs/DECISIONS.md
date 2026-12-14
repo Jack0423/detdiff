@@ -59,3 +59,12 @@ Per AGENTS.md the release is paused: no `v0.2.0` tag, PyPI stays at 0.1.0. The d
 in the quick steps; "resolved path" wording) was applied on `main` after round 3 and has **not** been reviewed.
 Resume condition: a new, independent release-review batch for the fixed docs (scheduled run), then the normal
 release procedure with the owner's PyPI approval.
+
+## D11 — 2026-12-14 — 0.2.0 release still paused after REL020b round 3
+REL020b (new batch for the D10 docs fix) confirmed every round-1/2 fix, including a replay of 82,623 real
+predictions (mAP 38.8% unchanged), and found no P0/P1 in README.md, CHANGELOG.md or code. Round 3 still raised two P1
+edge cases in docs/guides/ultralytics.md (duplicate GT category names; colliding numeric stems in no-GT mode). Per
+AGENTS.md the cap is not bypassed: no tag, PyPI stays at 0.1.0. Guards for both were added afterwards and are
+unreviewed. Observation for the owner: every batch so far found new P1s only in the guide (docs on GitHub, not in
+the package), never in the shipped code; whether the guide should stay inside the package release gate is an owner
+decision, not something the agent changes on its own.

@@ -14,15 +14,19 @@
    ```
    Each run writes `runs/detect/<name>/predictions.json`. Keep `conf` low so AP is meaningful; detdiff applies its
    own operating threshold (`--conf`, default 0.25). **Use the same `batch`/`rect` for both** — see "Pitfall 2".
-2. **Apply the id rule to every predictions file before comparing** ("Pitfall 1"): unless the run validated official
-   COCO val2017/test-dev, remap each file by class name (writes `baseline_fixed.json` / `candidate_fixed.json`).
+   By default Ultralytics does not overwrite a run: if `runs/detect/candidate` already exists, a re-run goes to a
+   new, numbered directory and the old `predictions.json` stays where the next steps read it. Start from an empty `runs/detect` (or use
+   the "Results saved to" directory each run prints) so you never compare stale predictions.
+2. **Run the id fix-up on every predictions file before comparing** ("Pitfall 1"; writes `baseline_fixed.json` /
+   `candidate_fixed.json`): image ids are mapped by file name and category ids by class name. Only the decoding
+   differs: official COCO ids if the run's **resolved** validation path contains `coco` and ends with
+   `/val2017.txt` or `/test-dev2017.txt`, `class index + 1` otherwise.
 3. Compare:
    ```bash
    detdiff compare --gt instances_val.json \
      --baseline baseline_fixed.json --candidate candidate_fixed.json \
      --images path/to/val/images --report report.html --max-class-recall-drop 0.05
    ```
-   For official COCO val2017 (no remap needed), pass the two `runs/detect/<name>/predictions.json` files directly.
 
 ## Pitfall 1: category ids silently differ from your COCO JSON
 On a custom dataset (anything Ultralytics does not recognise as COCO itself), `predictions.json` uses
@@ -33,35 +37,59 @@ gave mAP 6.2% instead of 38.6%, and detdiff 0.1 only warned about 9 unknown ids.
 predictions (`batch=1 rect=False`, detdiff defaults IoU 0.5 / score 0.25) only 49% of 2,042 class-agnostic matches
 carry the GT box's id, 95% would if the ids were 1-based class indices, so it warns and points here.
 
-**Decide by rule, not by the warning.** In ultralytics 8.4.236 (`models/yolo/detect/val.py`) the validator writes
+**Decide category ids by rule, not by the warning.** In ultralytics 8.4.236 (`models/yolo/detect/val.py`) the validator writes
 COCO's 91-style ids only when the **resolved** validation path (the `val:` entry joined with the YAML's `path:`, e.g.
 `/datasets/coco/val2017.txt` for the official `coco.yaml`) contains `coco` **and** ends with `/val2017.txt` or
 `/test-dev2017.txt`. For every other dataset it writes `class index + 1`. So:
-- official COCO val2017/test-dev via a `*.txt` image list → ids are already COCO ids: **do not remap**;
+- resolved path contains `coco` and ends with `/val2017.txt` or `/test-dev2017.txt` → ids are COCO's official
+  91-style ids (set `COCO_IDS = True` below): the snippet converts them back to class names, so they also stay right
+  if your GT file numbers its categories differently. The same COCO images validated from any other path (e.g. an
+  `images/val2017` directory) do **not** qualify;
 - anything else → ids are `index + 1` → remap **every** predictions file from that run, by class **name**, using the
   class list the model was trained with (`names:` in the data YAML, which must match the checkpoint's class order)
   and the GT category names.
 detdiff's misalignment warning is a safety net, not the decision rule (it needs enough overlapping detections and can
 miss partial shifts).
+
+**Image ids: always map them by file name.** Ultralytics writes `image_id = int(file stem)` for numeric stems and the
+stem string otherwise; it never reads your COCO JSON. Numeric stems that differ from the GT image ids (e.g. ids
+`1, 2, …` for files `000123.jpg, …`) still look valid, and a swap is silent: in a two-image test, swapped ids took
+mAP from 100% to 0% without a warning. The snippet below maps every image through its GT `file_name`, which is a
+no-op when stems already equal the ids (official COCO).
 ```python
 import json
+from pathlib import Path
+
 import yaml  # pip install pyyaml
 
+COCO_IDS = False  # True only if the resolved val path contains "coco" and ends with /val2017.txt or /test-dev2017.txt
+# Ultralytics' coco80_to_coco91_class(): official COCO id of each of the 80 class indices
+COCO91 = [*range(1, 12), *range(13, 26), 27, 28, *range(31, 45), *range(46, 66), 67, 70, *range(72, 83), *range(84, 91)]
+
 gt = json.load(open("instances_val.json"))
-gt_id = {c["name"]: c["id"] for c in gt["categories"]}
+gt_cat = {c["name"]: c["id"] for c in gt["categories"]}
+assert len(gt_cat) == len(gt["categories"]), "duplicate GT category names: map ids by an explicit table instead"
+gt_img = {}
+for im in gt["images"]:  # Ultralytics' image_id: int(stem) if the stem is numeric, else the stem itself
+    stem = Path(im["file_name"]).stem
+    key = int(stem) if stem.isnumeric() else stem
+    assert key not in gt_img, f"two GT images share the key {key!r}"
+    gt_img[key] = im["id"]
 names = yaml.safe_load(open("your_data.yaml"))["names"]  # {0: "person", 1: "bicycle", ...} or a list
-names = dict(enumerate(names)) if isinstance(names, list) else names
+names = dict(enumerate(names)) if isinstance(names, list) else {int(k): str(v) for k, v in names.items()}
 for src, dst in [("runs/detect/baseline/predictions.json", "baseline_fixed.json"),
                  ("runs/detect/candidate/predictions.json", "candidate_fixed.json")]:
     preds = json.load(open(src))
-    for p in preds:  # Ultralytics writes class index + 1 for custom datasets
-        p["category_id"] = gt_id[names[p["category_id"] - 1]]
+    for p in preds:
+        p["image_id"] = gt_img[p["image_id"]]  # KeyError: an image not in the GT file
+        # class index -> name -> GT id; Ultralytics writes class index + 1 for every non-COCO dataset
+        index = COCO91.index(p["category_id"]) if COCO_IDS else p["category_id"] - 1
+        p["category_id"] = gt_cat[names[index]]  # KeyError: a class name missing from the GT file
     json.dump(preds, open(dst, "w"))
 ```
 Then compare `baseline_fixed.json` and `candidate_fixed.json`. Check: the misalignment warning is gone and detdiff's
 mAP is close to what `yolo val` printed (ours, with the commands above: 38.8% vs 38.1% from Ultralytics' own evaluator, which differs slightly
-from COCO's). If an exporter writes 0-based indices, use `names[p["category_id"]]`. Image ids: if your file stems are
-not numeric, map `file_name` → GT image id the same way.
+from COCO's). If an exporter writes 0-based indices, use `names[p["category_id"]]`.
 
 ## Pitfall 2: ".pt and ONNX give different results" — check the preprocessing first
 Validating `.pt` with defaults (batch 16, rectangular batches: `model.val` sets `rect=True`) and `.onnx` (the validator
@@ -86,4 +114,6 @@ Not supported yet. A YOLO txt importer (`labels/*.txt` with `class cx cy w h [co
 ## Option C: no ground truth (export / upgrade checks)
 Omit `--gt`: `detdiff compare --baseline a.json --candidate b.json`. detdiff reports detections that are stable,
 disappeared, appeared or changed class, plus score shifts — behaviour differences, not accuracy. Category ids only
-need to be consistent between the two files.
+need to be consistent between the two files. Image ids must be unique, too: Ultralytics turns numeric file stems
+into integers, so `001.jpg` and `1.jpg` both become `image_id` 1 and their detections get compared as one image.
+Rename such files (or map ids by full file name) before validating.
