@@ -4,8 +4,6 @@
 - B3 Show HN / Reddit posts in the owner's own words — welcome but not required; growth must not depend on it.
 
 ## Ready — Amendment A2/A3 priorities (highest first)
-1. [ ] **R020 Release 0.2.0** (A3): REL020c done (no P0/P1) → tag v0.2.0 → owner approves PyPI deployment →
-   verify clean install from PyPI.
 2. [ ] **E1 Evidence review: YOLO txt importer / exporters / GitHub Action** — count concrete demand (competitor
    issues, discussions) and friction measured in C1/C2; Codex challenges; decide build/skip per item (DECISIONS).
 3. [ ] **U1 First-run UX + listing** — README/PyPI metadata vs actual features, keywords, project URLs, demo.
@@ -15,6 +13,7 @@
    (duplicate GT category names, colliding image keys); does not block releases. Remove "review pending" when done.
 
 ## Done
+- [x] R020 0.2.0 released (REL020c, A3): PyPI + GitHub release, 2026-12-14.
 - [x] U2 class ranking by support + U3 category-id alignment check (PR #1, 3 Codex rounds, merged) (2026-12-13)
 - [x] C2 Ultralytics guide verified end to end (yolo11n .pt/.onnx, 500 COCO images); found id pitfall + rect preprocessing effect; case study yolo11n-pytorch-vs-onnx (2026-12-13)
 - [x] C1 real-model case study: docs/case-studies/torchvision-mobilenet-800-vs-320.md, fixture + 5 CI tests, AP = pycocotools (2026-12-13)
