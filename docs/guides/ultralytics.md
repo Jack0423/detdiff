@@ -4,6 +4,10 @@
 > `0ebbc80d…44ee1`), onnx 1.23.2, onnxruntime 1.32.0, torch 2.11.0, CPU (macOS arm64), on 500 COCO val2017 images.
 > Every command below was run as shown (local run; Ultralytics outputs are not committed). Ultralytics (AGPL-3.0) is used only as an external tool; detdiff never
 > imports it. Tip: `yolo settings sync=False` turns off Ultralytics' usage analytics.
+>
+> **Review status (2026-12-14):** the remapping recipe was reviewed in 6 Codex rounds and its snippet is executed
+> verbatim in CI (`tests/test_guides.py`). Two later guards — duplicate GT category names and colliding image keys —
+> stop with an error instead of producing wrong ids; their independent review is still pending.
 
 ## Option A: your dataset has COCO JSON annotations (recommended)
 

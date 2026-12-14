@@ -8,6 +8,9 @@ import pytest
 yaml = pytest.importorskip("yaml")
 
 ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.skipif(
+    not (ROOT / ".github" / "workflows").is_dir(), reason="workflows are not shipped in the sdist"
+)
 WORKFLOWS = ROOT / ".github" / "workflows"
 
 

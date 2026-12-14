@@ -1,6 +1,6 @@
 # AGENTS.md — shared working rules (Claude Code + Codex)
 
-Highest-priority rules: [docs/DIRECTIVE.md](docs/DIRECTIVE.md) (latest Amendment wins: currently A2). Never relax budget (NT$0 extra),
+Highest-priority rules: [docs/DIRECTIVE.md](docs/DIRECTIVE.md) (latest Amendment wins: currently A3, on top of A2). Never relax budget (NT$0 extra),
 safety, review, licensing or truthfulness constraints. Goal: 1,000 organic GitHub stars via real value.
 
 ## Resume procedure (every Claude work session; Codex in reviewer mode only reads)
@@ -23,6 +23,12 @@ No release with open P0/P1.
 The 3-round cap applies to repeated reviews of the **same batch of changes**; a new feature gets its own
 independent review. Related small changes may be batched into one review. Major features, core algorithms,
 security and every release always need Codex verification (DIRECTIVE Amendment A1).
+**Two review tracks (Amendment A3).** *Package* track — code, algorithms, CLI, dependencies, packaging, security,
+tests, CI, README/PyPI description — gates every release (no open P0/P1). *External-docs* track — `docs/guides/`,
+`docs/case-studies/`, `examples/` — is reviewed separately and does not block an unrelated package release; but a
+security, data-destruction or materially-misleading risk there must be fixed, taken down or marked unverified at once.
+Findings keep their track: never re-classify to dodge a requirement. Scope/process questions like this are decided
+with Codex by risk and impact (record in DECISIONS), without asking the owner.
 Round 3 is the last round: if a P0/P1 still needs a fix after it, the feature/release is paused (moved to a branch,
 logged in `docs/DECISIONS.md`) and other work continues — the cap is never bypassed and checks are never weakened. Record every review in `docs/REVIEWS.md`, disagreements in `docs/DECISIONS.md`.
 

@@ -48,7 +48,7 @@ and dedicated to the public domain (CC0); predictions are simulated, not from a 
 - **One file to share.** A self-contained, offline HTML report (no CDN, no server) plus a JSON file for scripts.
 - **Zero dependencies, any framework.** Pure Python ≥ 3.9. Works on prediction files, so it never loads or runs
   model weights — PyTorch, ONNX Runtime, TensorRT, TFLite, Ultralytics or anything else that can write COCO JSON.
-- **Flags suspicious inputs** (0.2, unreleased). Warns when a prediction file's category ids may be misaligned with the ground truth
+- **Flags suspicious inputs.** Warns when a prediction file's category ids may be misaligned with the ground truth
   (e.g. class indices instead of COCO ids, a silent error we hit with Ultralytics custom-dataset predictions) and,
   when the ids look like class indices, suggests the remap. It is a heuristic check, not a guarantee.
 - **Trustworthy numbers.** AP@50 and mAP@50:95 match `pycocotools` COCOeval exactly in the test suite
@@ -57,8 +57,7 @@ and dedicated to the public domain (CC0); predictions are simulated, not from a 
 ## Quick start (under a minute)
 
 ```bash
-pip install detdiff          # 0.1.0 on PyPI; for the unreleased 0.2 features below:
-# pip install "detdiff @ git+https://github.com/Jack0423/detdiff"
+pip install detdiff
 detdiff demo          # writes ./detdiff_demo/report.html
 ```
 

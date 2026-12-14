@@ -68,3 +68,10 @@ AGENTS.md the cap is not bypassed: no tag, PyPI stays at 0.1.0. Guards for both 
 unreviewed. Observation for the owner: every batch so far found new P1s only in the guide (docs on GitHub, not in
 the package), never in the shipped code; whether the guide should stay inside the package release gate is an owner
 decision, not something the agent changes on its own.
+
+## D12 — 2026-12-14 — Owner chose option A: package release gate separated from external-doc review (Amendment A3)
+Resolves D11. Package scope (src, pyproject, tests, CI, Makefile, README/PyPI description, CHANGELOG, LICENSE) keeps the
+P0/P1 gate; `docs/guides/`, `docs/case-studies/`, `examples/` get their own review track. Applied to the Ultralytics
+guide: its two unreviewed guards fail loudly (assert) rather than producing wrong numbers, so they are not a
+misleading-results risk; the guide is marked "review pending" for them and task DG1 tracks the review. 0.2.0 gets one
+package-scoped release review (REL020c).

@@ -2,7 +2,10 @@
 - [ ] `make check` green; CI green on Linux/macOS/Windows × Python 3.9/3.13
 - [ ] Clean venv install from built wheel; every README command executed verbatim
 - [ ] `detdiff demo` works; screenshot in README regenerated from current version
-- [ ] Codex pre-release review done; no open P0/P1 (docs/REVIEWS.md)
+- [ ] Codex pre-release review of the **package scope** done; no open P0/P1 (docs/REVIEWS.md). Package scope (A3):
+      `src/`, `pyproject.toml`, `tests/`, `.github/workflows/`, `Makefile`, `README.md`, `CHANGELOG.md`, `LICENSE`.
+      Guides/case studies/examples are reviewed on their own track; any open security, data-destruction or
+      materially-misleading risk there must be fixed, removed or marked unverified before the release
 - [ ] No secrets/private paths in repo, wheel or sdist (`unzip -l`, `tar tzf`)
 - [ ] Version bumped in `src/detdiff/__init__.py`; CHANGELOG updated; known limitations current
 - [ ] Tag `vX.Y.Z`; GitHub release; PyPI upload via trusted publishing (only once authorized)
