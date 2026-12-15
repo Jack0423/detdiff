@@ -47,7 +47,8 @@ and dedicated to the public domain (CC0); predictions are simulated, not from a 
 - **CI-ready.** Thresholds such as `--max-class-recall-drop 0.05` return exit code `1` when crossed.
 - **One file to share.** A self-contained, offline HTML report (no CDN, no server) plus a JSON file for scripts.
 - **Zero dependencies, any framework.** Pure Python ≥ 3.9. Works on prediction files, so it never loads or runs
-  model weights — PyTorch, ONNX Runtime, TensorRT, TFLite, Ultralytics or anything else that can write COCO JSON.
+  model weights — PyTorch, ONNX Runtime, TensorRT, TFLite, Ultralytics or anything else that can write COCO JSON
+  or YOLO txt.
 - **Flags suspicious inputs.** Warns when a prediction file's category ids may be misaligned with the ground truth
   (e.g. class indices instead of COCO ids, a silent error we hit with Ultralytics custom-dataset predictions) and,
   when the ids look like class indices, suggests the remap. It is a heuristic check, not a guarantee.
@@ -76,6 +77,15 @@ detdiff compare \
 `--markdown` writes a short GitHub-flavoured summary (metrics, size buckets, worst classes, most regressed
 images, gates) for a PR comment or `$GITHUB_STEP_SUMMARY`; class and file names are escaped.
 
+YOLO txt labels instead of COCO JSON? Pass directories (detdiff ≥ 0.3):
+
+```bash
+yolo val model=old.pt data=data.yaml save_txt=True save_conf=True conf=0.001 batch=1 rect=False name=old
+yolo val model=new.pt data=data.yaml save_txt=True save_conf=True conf=0.001 batch=1 rect=False name=new
+detdiff compare --gt dataset/labels/val --images dataset/images/val \
+  --baseline runs/detect/old/labels --candidate runs/detect/new/labels
+```
+
 | Exit code | Meaning |
 |---|---|
 | 0 | ran successfully, all gates passed (or none configured) |
@@ -84,6 +94,7 @@ images, gates) for a PR comment or `$GITHUB_STEP_SUMMARY`; class and file names 
 
 ### Input format
 
+**COCO JSON**
 - `--gt`: standard [COCO detection annotations](https://cocodataset.org/#format-data) (`images`, `annotations`, `categories`).
 - `--baseline` / `--candidate`: standard COCO **results** files, the format `pycocotools` `loadRes` accepts:
   `[{"image_id": 1, "category_id": 3, "bbox": [x, y, width, height], "score": 0.91}, ...]`.
@@ -91,8 +102,16 @@ images, gates) for a PR comment or `$GITHUB_STEP_SUMMARY`; class and file names 
 - Export your predictions with a **low score floor** (e.g. 0.001) so AP is meaningful; the operating point for
   precision / recall / F1 and the diff is set separately with `--conf` (default 0.25).
 
-Using Ultralytics YOLO? The [verified guide](https://github.com/Jack0423/detdiff/blob/main/docs/guides/ultralytics.md) covers `save_json`, the category-id pitfall that
-silently breaks the numbers, and why `.pt` vs ONNX "differences" are often preprocessing
+**YOLO txt** (all three paths are directories, `--images` is required)
+- One `.txt` per image, matched by file name: `class cx cy w h` for `--gt`, plus a trailing confidence for predictions,
+  normalised to 0–1. Both models must use the same class order as the labels; detdiff cannot see a permutation in the files.
+- `--names classes.txt` (optional): one class name per line, in class-index order.
+- An image without a `.txt` file counts as "no objects" / "no detections" and is reported in a warning. detdiff cannot
+  tell an interrupted export from a model that found nothing, so check that count.
+- JPEG and PNG images only. Other ambiguous input (missing confidences, polygons, files without an image) is an error.
+
+Using Ultralytics YOLO? The [verified guide](https://github.com/Jack0423/detdiff/blob/main/docs/guides/ultralytics.md) covers both routes, the category-id pitfall that
+silently breaks the numbers with `save_json`, and why `.pt` vs ONNX "differences" are often preprocessing
 ([case study](https://github.com/Jack0423/detdiff/blob/main/docs/case-studies/yolo11n-pytorch-vs-onnx.md)).
 
 ### No ground truth?
@@ -112,7 +131,7 @@ the two models are paired one-to-one by IoU to decide which are new. Full rules:
 
 Checked 2026-12-13 against each project's documentation; corrections welcome.
 
-| | detdiff 0.2 | FiftyOne | TIDE | pycocotools |
+| | detdiff 0.3 | FiftyOne | TIDE | pycocotools |
 |---|---|---|---|---|
 | Two-model, per-object diff | yes | via the community [Model Comparison plugin](https://docs.voxel51.com/plugins/plugins_ecosystem/model_comparison.html) | no (one model's error breakdown) | no |
 | Built-in CI thresholds / exit codes | yes | no (scriptable via its Python API) | no | no |
@@ -123,10 +142,11 @@ Checked 2026-12-13 against each project's documentation; corrections welcome.
 detdiff is deliberately narrow. If you need to curate datasets or explore embeddings, use FiftyOne; use
 detdiff to answer "what did this model change break?" quickly and in CI.
 
-## Limitations (v0.2)
+## Limitations (v0.3)
 
 - 2D axis-aligned boxes only (no masks, keypoints, rotated boxes).
-- COCO JSON input only (YOLO txt import is being evaluated; tell us in an issue if you need it).
+- COCO JSON or YOLO detection txt input. YOLO txt has no crowd flag and no segment area, so size buckets use box area
+  and results can differ from COCO JSON annotations that have them; it needs ground truth (no behaviour-only mode).
 - With `--images`, the report links to your image files by relative path; share the image folder alongside the
   HTML (images are not embedded). The image list shows at most 2,000 entries (use the filter box).
 - AP matches pycocotools to within 1e-12 in our tests; CI runs on every pull request and every push to `main`.
@@ -145,6 +165,6 @@ Bug reports from real use are the most valuable contribution.
 ## Contributing
 
 **Tried it?** [Tell us what you compared and what was missing](https://github.com/Jack0423/detdiff/issues/new?template=feedback.yml)
-— this decides what gets built next (YOLO txt input is the leading candidate). Issues and PRs are welcome — see
+— this decides what gets built next. Issues and PRs are welcome — see
 [CONTRIBUTING.md](https://github.com/Jack0423/detdiff/blob/main/CONTRIBUTING.md). Security reports: [SECURITY.md](https://github.com/Jack0423/detdiff/blob/main/SECURITY.md).
 License: [MIT](https://github.com/Jack0423/detdiff/blob/main/LICENSE).

@@ -75,3 +75,17 @@ P0/P1 gate; `docs/guides/`, `docs/case-studies/`, `examples/` get their own revi
 guide: its two unreviewed guards fail loudly (assert) rather than producing wrong numbers, so they are not a
 misleading-results risk; the guide is marked "review pending" for them and task DG1 tracks the review. 0.2.0 gets one
 package-scoped release review (REL020c).
+
+## D13 — 2026-12-15 — E1: build YOLO txt input; defer GitHub Action and exporters
+Evidence (issues read directly, a small qualitative sample, not a demand estimate): users hand-convert YOLO labels to COCO
+JSON and get AP 0 from off-by-one ids (ultralytics#19456, #18251); a custom-data user was told to supply COCO JSON
+(#24637); users ask which objects are FP/FN (#3342, #5296, #24859). Our own run hit the same id trap (6.2% vs 38.6%).
+Counter-evidence: Ultralytics 8.4.40 added per-image precision/recall (#18428), so the differentiator is the *per-object diff
+between two models*, not per-image metrics; nothing found shows demand for two-model comparison of txt files as such.
+Searches for a CI/mAP-gate Action and for prediction exporters found no on-topic request; exit codes and `--markdown`
+already cover CI. Both deferred.
+Codex challenge (conditional go) accepted: plain-text names instead of a YAML parser, no behaviour-only mode for txt,
+JPEG/PNG only, mirrored paths for GT, error when a directory matches nothing, coverage/floor/duplicate warnings, real
+paired acceptance run. Partly accepted: zero-size *predictions* are allowed (clipping can produce them and the JSON route
+accepts them); EXIF rotation is supported rather than rejected (phone photos are common, Ultralytics applies it);
+no opt-in for a model with no detections at all (exit 2 is the safe result in CI).

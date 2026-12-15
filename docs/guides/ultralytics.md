@@ -9,7 +9,10 @@
 > verbatim in CI (`tests/test_guides.py`). Two later guards — duplicate GT category names and colliding image keys —
 > stop with an error instead of producing wrong ids; their independent review is still pending.
 
-## Option A: your dataset has COCO JSON annotations (recommended)
+**Which option?** Trained on a normal YOLO dataset (`images/` + `labels/*.txt`): use **Option B**, it needs no id
+fix-up. Ground truth only exists as COCO JSON: Option A. No ground truth: Option C.
+
+## Option A: your dataset has COCO JSON annotations
 
 1. Validate both models and save COCO-format predictions:
    ```bash
@@ -111,9 +114,29 @@ hid this either way (+0.2 pp) — the per-object diff is what tells the two situ
 [ultralytics#26269](https://github.com/ultralytics/ultralytics/issues/26269). Details:
 [case study](../case-studies/yolo11n-pytorch-vs-onnx.md).
 
-## Option B: YOLO txt labels only (no COCO JSON)
-Not supported yet. A YOLO txt importer (`labels/*.txt` with `class cx cy w h [conf]`) is being evaluated
-(it would remove Pitfall 1 entirely). If you need it, open an issue or 👍 an existing one.
+## Option B: YOLO txt labels (detdiff ≥ 0.3)
+Compares the `labels/*.txt` you trained with against the txt predictions Ultralytics writes. Category ids are the class
+indices on both sides, so Pitfall 1 does not apply. Pitfall 2 still does.
+```bash
+yolo val model=yolo11n.pt   data=your_data.yaml save_txt=True save_conf=True conf=0.001 batch=1 rect=False name=baseline
+yolo val model=yolo11n.onnx data=your_data.yaml save_txt=True save_conf=True conf=0.001 batch=1 rect=False name=candidate
+detdiff compare --gt dataset/labels/val --images dataset/images/val --names names.txt \
+  --baseline runs/detect/baseline/labels --candidate runs/detect/candidate/labels --report report.html
+```
+- `names.txt` is optional: one class name per line, in the order of `names:` in your data YAML.
+- **Export into a new directory.** Ultralytics *appends* to existing txt files, so a repeated run into the same directory
+  mixes both runs. detdiff warns about exact duplicate rows but cannot detect a mix of two different models. Use the
+  directory each run prints as "Results saved to"; a global `runs_dir` setting can move it.
+- Use the same low `conf` for both. Both models must have the same class order as the labels.
+- Detection models only: `save_txt` of segment, pose and OBB models has other columns and is rejected.
+- Ultralytics writes no txt for an image without detections; detdiff reports how many are missing.
+
+Verified on 2026-12-15 (ultralytics 8.4.236, yolo11n, CPU, the same 500 COCO images with box-only YOLO labels, 3,778
+objects). For `.pt` with default batching vs `.onnx`, the txt route and the `save_json` route (ids remapped, same
+box-only ground truth) gave the same status for every object (93 lost, 102 gained) and the same false-positive
+counts. AP differed by less than 0.001 percentage points, because `save_txt` rounds to 6 digits. With
+`batch=1 rect=False` on both sides, the diff is 0 lost / 0 gained, as in Pitfall 2. The totals differ slightly from that
+table because YOLO txt has no crowd regions.
 
 ## Option C: no ground truth (export / upgrade checks)
 Omit `--gt`: `detdiff compare --baseline a.json --candidate b.json`. detdiff reports detections that are stable,

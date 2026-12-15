@@ -50,4 +50,4 @@ Report
 - `detdiff demo` creates a synthetic, freely licensed demo dataset and report in < 1 minute.
 
 Out of scope for v0.1: segmentation/keypoints, running models, multi-model (>2) comparison, YOLO txt import
-(planned v0.2), web server.
+(added in v0.3), web server.

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.0] — 2026-12-15
+- **YOLO txt input**: `--gt`, `--baseline` and `--candidate` can be directories of YOLO detection txt files (labels
+  `class cx cy w h`; predictions with a trailing confidence, e.g. Ultralytics `save_txt=True save_conf=True`). No COCO
+  JSON conversion and no category-id remapping. Needs `--images` (JPEG/PNG; pixel sizes are read from the file headers,
+  still without dependencies). `--names` takes a text file with one class name per line.
+- Ambiguous txt input is an error (exit 2): missing confidences, polygons/rotated boxes, pixel coordinates, files
+  without a matching image, duplicate image stems, unsupported image formats. Images without a txt file, exact duplicate
+  rows and a high lowest score are reported as warnings.
+- COCO JSON input, its results and the JSON output format are unchanged.
+
 ## [0.2.0] — 2026-12-14
 - **Category-id sanity check** (ground-truth mode): per model, detections at the operating point are matched
   one-to-one, class-agnostically, to GT boxes; if few carry the GT box's category id, or reading the ids as 0-/1-based
