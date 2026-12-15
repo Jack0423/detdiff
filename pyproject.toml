@@ -5,13 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "detdiff"
 dynamic = ["version"]
-description = "Git diff for object detection models: see which images, objects and classes regressed between two model versions (COCO JSON), and gate CI on it."
+description = "Git diff for object detection models: see which images, objects and classes regressed between two model versions (COCO JSON or YOLO txt), and gate CI on it."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "detdiff contributors" }]
-keywords = ["object-detection", "computer-vision", "model-evaluation", "model-comparison", "regression-testing", "coco", "mean-average-precision", "yolo", "onnx", "quantization", "mlops", "ci"]
+keywords = ["object-detection", "computer-vision", "model-evaluation", "model-comparison", "regression-testing", "coco", "yolo-txt", "ultralytics", "mean-average-precision", "yolo", "onnx", "quantization", "mlops", "ci"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Science/Research",

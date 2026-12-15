@@ -140,3 +140,12 @@ Real-data check: unfixed Ultralytics ids → 49% agreement, 95% as 1-based indic
   metrics and gate outcomes, sdist test skips, wheel metadata.
 - Round 2 (0285bb2): fixes confirmed, no regression; one P3 wording ("top 5 shown") applied. Release-blocking P0/P1: none.
 
+## E1 / REL030 — 2026-12-15 — YOLO txt input (PR #3): design challenge + feature and 0.3.0 release review (3 rounds)
+Design challenge before coding: conditional go, see D13. Package and external-docs tracks reported separately (A3).
+| Round | Findings | Resolution |
+|---|---|---|
+| 1 (6 package findings, 2 docs) | P1 README quick start could compare stale runs; P1 hidden images silently skipped; P2 remap advice on YOLO input, header length checks, scan bounds, class index parsed as float; docs P1 guide guards used `assert` (gone under `python -O`) | README warning; hidden files included; advice suppressed; exact parsing; `ValueError` guards, tested with `optimize=2` (closes DG1) |
+| 2 | P1 genuine `._x` files skipped; P1 symlinked directories silently not traversed; P2 PNG EXIF after image data, truncated SOF | AppleDouble magic bytes; explicit walk with cycle, broken-link and permission errors; scan to `IEND` |
+| 3 (final) | **No P0/P1 on either track.** P2 broken extensionless directory link skipped | Fixed after round 3 with a test (not re-reviewed) |
+Acceptance run (local): Ultralytics 8.4.236 yolo11n, 500 COCO images, real `save_txt` vs `save_json`: identical status for all
+3,778 objects and identical FP counts; AP differs by < 1e-5 (6-digit rounding). Image sizes equal Pillow's for all 500 files.

@@ -3,7 +3,7 @@
 Pure Python ≥3.9, no runtime dependencies. Data flows one way:
 
 ```
-io.py ──► matching.py ──► diff.py ──► policy.py ──► cli.py
+io.py / yolo.py ──► matching.py ──► diff.py ──► policy.py ──► cli.py
  load+validate   COCO matching, AP   per-object diff   CI gates      exit codes, terminal summary
                                             └──────────► report.py (offline HTML, embedded JSON)
 demo.py: synthetic dataset + simulated predictions (CC0, seeded)
@@ -12,6 +12,7 @@ demo.py: synthetic dataset + simulated predictions (CC0, seeded)
 | Module | Responsibility |
 |---|---|
 | `io.py` | Parse COCO GT / results JSON; validate ids, numbers (finite), box sizes (≥0); `InputError` → exit 2 |
+| `yolo.py` | YOLO txt directories → the same `Dataset`/`Box` model; JPEG (with EXIF rotation)/PNG size from headers; images keyed by unique file stem; ambiguous input → `InputError` |
 | `matching.py` | `match_image` replicates `COCOeval.evaluateImg` (bbox, area "all"); `average_precision` replicates `accumulate` (101-pt) |
 | `diff.py` | Operating-point matching for both models, GT status transitions, FP pairing/typing, per-class, per-size-bucket & per-image stats, no-GT behaviour diff |
 | `policy.py` | Gates: absolute 0–1 drops, fail iff `drop > limit`; GT required |

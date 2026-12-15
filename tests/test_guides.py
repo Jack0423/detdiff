@@ -29,11 +29,11 @@ def _run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, coco_ids: bool) -> lis
     except ImportError:
         monkeypatch.setitem(sys.modules, "yaml", types.SimpleNamespace(safe_load=json.load))
     monkeypatch.chdir(tmp_path)
-    code = _snippet()
+    code = _snippet()  # compiled with optimize=2 below: the guards must survive "python -O"
     if coco_ids:
         code, n = re.subn(r"^COCO_IDS = False", "COCO_IDS = True", code, flags=re.M)
         assert n == 1
-    exec(compile(code, str(GUIDE), "exec"), {"__name__": "guide_snippet"})
+    exec(compile(code, str(GUIDE), "exec", optimize=2), {"__name__": "guide_snippet"})
     return [json.loads((tmp_path / f).read_text()) for f in ("baseline_fixed.json", "candidate_fixed.json")]
 
 
@@ -112,5 +112,15 @@ def test_duplicate_gt_category_names_fail_loudly(tmp_path, monkeypatch):
         "categories": [{"id": 1, "name": "bat"}, {"id": 2, "name": "bat"}],
     }
     _write(tmp_path, gt, ["bat", "bat"], [{"image_id": 1, "category_id": 1, "bbox": [0, 0, 1, 1], "score": 0.5}])
-    with pytest.raises(AssertionError, match="duplicate GT category names"):
+    with pytest.raises(ValueError, match="duplicate GT category names"):
+        _run(tmp_path, monkeypatch, coco_ids=False)
+
+
+def test_colliding_image_keys_fail_loudly(tmp_path, monkeypatch):
+    gt = {
+        "images": [{"id": 1, "file_name": "001.jpg"}, {"id": 2, "file_name": "1.jpg"}],
+        "categories": [{"id": 1, "name": "bat"}],
+    }
+    _write(tmp_path, gt, ["bat"], [{"image_id": 1, "category_id": 1, "bbox": [0, 0, 1, 1], "score": 0.5}])
+    with pytest.raises(ValueError, match="share the key 1"):
         _run(tmp_path, monkeypatch, coco_ids=False)

@@ -51,3 +51,13 @@ No account for any channel is available to the agent; all posting is an owner ac
 | C2: Ultralytics 8.4.236 `save_json` on a custom (YOLO-format) copy of COCO | `category_id` = class index + 1; COCO GT uses 1..90 → silently wrong mAP (6.2% vs 38.6%) | U3 (misalignment warning); strengthens YOLO txt importer case (E1) |
 | C2: `.pt` vs `.onnx` validation | 194 objects differ purely from rect vs letterbox preprocessing; export itself identical | case study page; matches ultralytics#26269 pattern |
 | C1: torchvision 800 vs 320 px | per-class ranking dominated by classes with 4–7 GT | U2 (rank by support) |
+
+## E1 evidence review (2026-12-15) → D13
+| Source | What happened | Bearing |
+|---|---|---|
+| [ultralytics#19456](https://github.com/ultralytics/ultralytics/issues/19456), [#18251](https://github.com/ultralytics/ultralytics/issues/18251) | own YOLO→COCO conversion, category ids off by one, all AP = 0 | YOLO txt input |
+| [ultralytics#24637](https://github.com/ultralytics/ultralytics/issues/24637) | needs own labels as COCO JSON to run COCOeval; numbers then differ from `val` | YOLO txt input |
+| [ultralytics#3342](https://github.com/ultralytics/ultralytics/issues/3342), [#5296](https://github.com/ultralytics/ultralytics/issues/5296), [#24859](https://github.com/ultralytics/ultralytics/issues/24859) | "which images/boxes were FP or FN?" | per-object report |
+| [ultralytics#18428](https://github.com/ultralytics/ultralytics/issues/18428) | per-image precision/recall; merged in 8.4.40 | upstream now covers part of it (one model) |
+| [ultralytics#23987](https://github.com/ultralytics/ultralytics/issues/23987) | INT8 export much worse; diagnosed from aggregate curves | export-diff use case |
+| Searches: Action / mAP gate in CI; prediction exporters | no on-topic request found | deferred |

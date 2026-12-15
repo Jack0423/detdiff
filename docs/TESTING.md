@@ -6,6 +6,7 @@ Run everything: `make check` (ruff lint + format check, mypy, pytest with covera
 |---|---|
 | `tests/test_matching.py` | Hand-computed IoU, greedy order, crowd handling, inclusive threshold, max-dets, hand-computed AP; **exact parity with pycocotools COCOeval** on 4 random datasets with crowd GT and score ties (skipped if pycocotools absent) |
 | `tests/test_diff_cli.py` | GT transitions, conf vs AP, one-to-one FP pairing, FP typing, unknown categories, empty inputs, no-GT diff, strict gate boundary, invalid inputs, CLI exit codes, demo end-to-end, HTML escaping, image path confinement |
+| `tests/test_yolo.py` | Header parsing (EXIF, truncation), every ambiguous-input error, warnings, and **identical per-object results to the COCO JSON route** on 500 real images × 2 detectors |
 
 ## Verified environments (actually run)
 | Date | Env | Result |

@@ -14,6 +14,7 @@ from .diff import MIN_RANK_GT, Settings, compare, ranked_class_drops
 from .io import InputError, dataset_from_predictions, load_ground_truth, load_predictions
 from .markdown import render_markdown
 from .policy import Gates, evaluate
+from .yolo import load_names, load_yolo
 
 EXIT_OK, EXIT_GATE, EXIT_INPUT = 0, 1, 2
 
@@ -40,11 +41,16 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser(
         "compare",
         help="compare baseline vs candidate predictions",
-        description="Compare two COCO-format detection result files on the same images.",
+        description="Compare two detection results on the same images: COCO JSON files, or directories of YOLO txt files.",
     )
-    c.add_argument("--gt", help="COCO ground truth JSON (omit for a behaviour-only diff)")
-    c.add_argument("--baseline", "-b", required=True, help="baseline predictions (COCO results JSON)")
-    c.add_argument("--candidate", "-c", required=True, help="candidate predictions (COCO results JSON)")
+    c.add_argument("--gt", help="COCO ground truth JSON (omit for a behaviour-only diff), or a YOLO labels directory")
+    c.add_argument(
+        "--baseline",
+        "-b",
+        required=True,
+        help="baseline predictions (COCO results JSON, or a directory of YOLO txt files with confidence)",
+    )
+    c.add_argument("--candidate", "-c", required=True, help="candidate predictions (same format as the baseline)")
     c.add_argument("--iou", type=_unit, default=0.5, help="IoU threshold for matching (default 0.5)")
     c.add_argument(
         "--conf",
@@ -56,7 +62,8 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--report", "-o", default="detdiff_report.html", help="HTML report path ('' to skip)")
     c.add_argument("--json", dest="json_out", help="write machine-readable results to this path")
     c.add_argument("--markdown", dest="markdown_out", help="write a Markdown summary (PR comment / CI job summary)")
-    c.add_argument("--images", help="image directory; boxes are drawn over images referenced by file_name")
+    c.add_argument("--images", help="image directory; boxes are drawn over the images (required for YOLO txt input)")
+    c.add_argument("--names", help="YOLO txt input: text file with one class name per line, in class-index order")
     c.add_argument("--title", default="detdiff report", help="report title")
     c.add_argument("--top", type=_nonneg_int, default=10, help="regressed images to print (default 10)")
     c.add_argument(
@@ -152,7 +159,27 @@ def run_compare(a: argparse.Namespace) -> int:
     gates_cfg = Gates(
         a.max_recall_drop, a.max_precision_drop, a.max_ap_drop, a.max_class_recall_drop, a.max_regressed_images
     )
-    if a.gt:
+    input_warnings: list[str] = []
+    paths = [p for p in (a.gt, a.baseline, a.candidate) if p]
+    if any(Path(p).is_dir() for p in paths):
+        for p in paths:
+            if not Path(p).exists():
+                raise InputError(f"directory not found: {p}")
+            if not Path(p).is_dir():
+                raise InputError(
+                    f"{p}: not a directory; --gt, --baseline and --candidate must all be YOLO txt directories or all COCO JSON"
+                )
+        if not a.gt or not a.images:
+            raise InputError("YOLO txt input needs --gt and --images (box and image sizes come from the image files)")
+        ds, (base, cand), input_warnings = load_yolo(
+            a.gt,
+            [("baseline", a.baseline), ("candidate", a.candidate)],
+            a.images,
+            load_names(a.names) if a.names else None,
+        )
+    elif a.names:
+        raise InputError("--names only applies to YOLO txt directories; COCO JSON has its own category names")
+    elif a.gt:
         ds = load_ground_truth(a.gt)
         base = load_predictions(a.baseline, ds, "baseline")
         cand = load_predictions(a.candidate, ds, "candidate")
@@ -163,6 +190,7 @@ def run_compare(a: argparse.Namespace) -> int:
         cand = load_predictions(a.candidate, None, "candidate")
         ds = dataset_from_predictions(base, cand)
     result = compare(ds, base, cand, Settings(iou=a.iou, conf=a.conf, max_dets=a.max_dets))
+    result["warnings"] = input_warnings + result["warnings"]
     gates = evaluate(result, gates_cfg)
     result["gates"] = gates
     result["passed"] = all(g["passed"] for g in gates)
