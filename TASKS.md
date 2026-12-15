@@ -4,6 +4,8 @@
 - B3 Show HN / Reddit posts in the owner's own words — welcome but not required; growth must not depend on it.
 
 ## Ready — Amendment A2/A3 priorities (highest first)
+1. [ ] **R030 Finish the 0.3.0 release** — after the owner approves: verify `pip install detdiff==0.3.0`, GitHub release with
+   SHA256SUMS from the publishing run (RELEASE_CHECKLIST step 6).
 3. [ ] **U1 First-run UX + listing** — README/PyPI metadata vs actual features, keywords, project URLs, demo.
 4. [ ] **G6 Weekly metrics** (stars, forks, views, referrers, clones, PyPI downloads, feedback) + **G7 triage**.
 5. [ ] **R1 Competitor & user-problem research** — FiftyOne, TIDE, Ultralytics, supervision, MMDetection issues.
