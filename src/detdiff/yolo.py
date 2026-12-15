@@ -148,11 +148,13 @@ def _walk(root: Path, suffixes: set[str]) -> list[Path]:
         seen.add(real)
         for name in files:
             p = Path(folder, name)
+            if p.is_symlink() and not p.exists():  # before the suffix filter: it may have been a directory
+                raise InputError(f"{p}: broken link")
             # Not Path.suffix: it is empty for a file called just ".txt".
             if os.path.splitext("x" + name)[1].lower() not in suffixes:
                 continue
             if not p.is_file():
-                raise InputError(f"{p}: broken link or not a regular file")
+                raise InputError(f"{p}: not a regular file")
             if not _is_appledouble(p):
                 out.append(p)
     return sorted(out)

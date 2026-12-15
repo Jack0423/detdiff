@@ -221,7 +221,7 @@ def test_link_cycles_and_broken_links_are_errors(tmp_path):
     with pytest.raises(InputError, match="reached twice"):
         load(root)
     (root / "img" / "loop").unlink()
-    for name in ("img/gone.jpg", "cand/b.txt"):
+    for name in ("img/gone.jpg", "cand/b.txt", "img/shard"):
         _link(root / name, root / "nowhere")
         with pytest.raises(InputError, match="broken link"):
             load(root)

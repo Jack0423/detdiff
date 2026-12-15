@@ -9,6 +9,7 @@ fake testimonials, unsolicited DMs, spam. Only post on authorized accounts and f
 | 2026-12-13 | 0 | 0 | 0 (0) | n/a | 0 | repo made public, v0.1.0 GitHub release; PyPI 0.1.0 published |
 | 2026-12-13 (late) | 0 | 0 | 0 (0) | 0 (0) | 0 | traffic API not yet populated; pypistats 404 (package too new); C1/C2 case studies published |
 | 2026-12-14 | 0 | 0 | 0 (0) | 0 (0) | 0 | pypistats: 84 downloads (day = week = month; first data, likely mostly mirrors/bots — not user evidence); no referrers |
+| 2026-12-15 | 0 | 0 | 18 (7) | 290 (47) | 0 | all on 2026-12-13, when CI ran often (clones are mostly CI); 13 of the 18 views are Actions pages, 5 (4 uniq) the repo page; only referrer github.com 2 (1); pypistats day 100, month 184. Still "not seen": no evidence about value |
 
 ## Experiments
 | # | Hypothesis | Action | Measure | Status |
@@ -19,6 +20,7 @@ fake testimonials, unsolicited DMs, spam. Only post on authorized accounts and f
 | G5 | Show HN / r/computervision (owner posts, disclosed as author) | optional owner action B3 — not a dependency | 7-day stars delta, referrers | optional |
 | G3 | A GitHub Action lowers CI adoption cost | deferred (v0.2, needs user evidence) | — | not started |
 | G4 | Exporter walkthroughs bring Ultralytics/torchvision users | C1 torchvision case study, C2 verified Ultralytics guide | referrers to docs pages | in progress (A2) |
+| G10 | Accepting YOLO txt directly removes the conversion step that blocks Ultralytics users | 0.3.0 YOLO txt input, guide Option B (D13) | feedback issues mentioning YOLO txt, views of the guide page | starts with the 0.3.0 release |
 | G9 | Real-model comparison case studies are indexable and get linked | C1 published as docs page + README link | views of the page, search referrers | in progress (A2) |
 
 ### Interpreting low feedback (corrected per Amendment A2 §3/§4)
@@ -46,5 +48,5 @@ Nothing posted outside the repository. The agent does not post to Show HN, Reddi
 - Two scenarios: (1) with ground truth → which objects were lost/gained, per class and size, CI gate;
   (2) without ground truth → what an export or library upgrade changed (cf. ultralytics#26269, where a user wrote a script for exactly this).
 - Proof points (all verifiable): zero dependencies; AP equals pycocotools in tests; 5k images / 1M detections in ~30 s on a laptop CPU; one offline HTML file.
-- Honest limits: COCO JSON input only (YOLO txt planned); boxes only; synthetic demo data.
+- Honest limits: COCO JSON or YOLO txt input; boxes only; synthetic demo data.
 - Ask for feedback, never for stars or votes.
