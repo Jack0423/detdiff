@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import os
 import struct
 import zlib
 from pathlib import Path
@@ -27,9 +28,10 @@ def chunk(kind: bytes, data: bytes) -> bytes:
     return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
 
-def png(w: int, h: int, orientation: int | None = None) -> bytes:
+def png(w: int, h: int, orientation: int | None = None, exif_last: bool = False) -> bytes:
     out = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"gAMA", b"abcd")
-    return out + (chunk(b"eXIf", exif(orientation)) if orientation else b"") + chunk(b"IDAT", b"")
+    tail = [chunk(b"eXIf", exif(orientation)) if orientation else b"", chunk(b"IDAT", b"123")]
+    return out + b"".join(reversed(tail) if exif_last else tail) + chunk(b"IEND", b"")
 
 
 def jpeg(w: int, h: int, orientation: int | None = None, order: str = "<", sof: int = 0xC0) -> bytes:
@@ -73,8 +75,9 @@ def cli(root: Path, *extra: str) -> int:
 def test_jpeg_exif_orientation(tmp_path, orientation, order):
     (tmp_path / "x.jpg").write_bytes(jpeg(640, 480, orientation, order))
     (tmp_path / "x.png").write_bytes(png(640, 480, orientation))
+    (tmp_path / "late.png").write_bytes(png(640, 480, orientation, exif_last=True))
     want = (480, 640) if orientation >= 5 else (640, 480)
-    assert image_size(tmp_path / "x.jpg") == image_size(tmp_path / "x.png") == want
+    assert {image_size(tmp_path / n) for n in ("x.jpg", "x.png", "late.png")} == {want}
 
 
 def test_image_size_by_content(tmp_path):
@@ -98,9 +101,10 @@ def test_crafted_headers_are_rejected(tmp_path):
     short_ihdr = png(9, 9).replace(struct.pack(">I", 13) + b"IHDR", struct.pack(">I", 5) + b"IHDR")
     for data in (
         empty_sof,
+        jpeg(200, 100)[:-9],
         short_ihdr,
         b"\xff\xd8" + b"\xff" * 2_000_000,
-        png(9, 9)[:33] + chunk(b"tEXt", b"") * 20_000,
+        png(9, 9)[:33] + chunk(b"tEXt", b"") * 210_000,
     ):
         (tmp_path / "x.jpg").write_bytes(data)
         with pytest.raises(InputError, match="image size"):
@@ -184,6 +188,58 @@ def test_hidden_files_count_and_only_macos_metadata_is_skipped(tmp_path):
     assert set(ds.images) == {"a", "b", ".b"}
     assert sum(g.image_id == ".b" for g in ds.annotations) == sum(p.image_id == ".b" for p in base) == 1
     assert compare(ds, base, cand)["overall"]["regressed"] == 3
+
+
+def test_genuine_dot_underscore_files_are_kept(tmp_path):
+    files = {"img/a.png": png(9, 9), "img/._a.png": png(9, 9), "cand/a.txt": "0 .5 .5 .2 .2 .9"}
+    for n in ("a", "._a"):
+        files.update({f"gt/{n}.txt": "0 .5 .5 .2 .2", f"base/{n}.txt": "0 .5 .5 .2 .2 .9"})
+    ds, (base, cand), _ = load(make(tmp_path, files))
+    assert compare(ds, base, cand)["overall"]["regressed"] == 1
+
+
+def _link(link: Path, target: Path) -> None:
+    try:
+        link.symlink_to(target, target_is_directory=target.is_dir())
+    except OSError:  # Windows without the symlink privilege
+        pytest.skip("symlinks not available")
+
+
+def test_symlinked_directories_are_followed(tmp_path):
+    root = make(tmp_path, {**BASE, "real/img/c.png": png(9, 9)})
+    make(root, {"real/gt/c.txt": "0 .5 .5 .2 .2", "real/base/c.txt": "0 .5 .5 .2 .2 1", "real/cand/c.txt": ""})
+    for d in ("img", "gt", "base", "cand"):
+        _link(root / d / "linked", root / "real" / d)
+    ds, (base, cand), _ = load(root)
+    assert "c" in ds.images
+    assert compare(ds, base, cand)["overall"]["regressed"] == 3
+
+
+def test_link_cycles_and_broken_links_are_errors(tmp_path):
+    root = make(tmp_path, BASE)
+    _link(root / "img" / "loop", root / "img")
+    with pytest.raises(InputError, match="reached twice"):
+        load(root)
+    (root / "img" / "loop").unlink()
+    for name in ("img/gone.jpg", "cand/b.txt"):
+        _link(root / name, root / "nowhere")
+        with pytest.raises(InputError, match="broken link"):
+            load(root)
+        (root / name).unlink()
+
+
+def test_unreadable_directory_is_an_error(tmp_path, monkeypatch):
+    root = make(tmp_path, {**BASE, "img/sub/c.png": png(9, 9)})
+    real = os.scandir
+
+    def scandir(path):
+        if str(path).endswith("sub"):
+            raise PermissionError(13, "Permission denied", str(path))
+        return real(path)
+
+    monkeypatch.setattr(os, "scandir", scandir)
+    with pytest.raises(InputError, match="cannot read directory"):
+        load(root)
 
 
 def test_uppercase_suffixes(tmp_path):

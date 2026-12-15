@@ -7,6 +7,7 @@ Anything ambiguous is an error: a wrong guess here would silently produce wrong 
 from __future__ import annotations
 
 import math
+import os
 import re
 import struct
 from collections.abc import Sequence
@@ -20,7 +21,7 @@ READABLE = {".jpg", ".jpeg", ".png"}
 UNREADABLE = {".avif", ".bmp", ".dng", ".gif", ".heic", ".heif", ".jp2", ".mpo", ".pfm", ".tif", ".tiff", ".webp"}
 CLASS_INDEX = re.compile(r"[0-9]{1,9}(\.0*)?")  # some writers emit "0.0"
 COORD_TOL = 0.01  # writers may exceed the image by rounding; pixel coordinates are far outside this
-MAX_HEADER_BLOCKS = 10_000  # JPEG segments / PNG chunks scanned before giving up on a (crafted) file
+MAX_HEADER_BLOCKS = 200_000  # JPEG segments / PNG chunks scanned before giving up on a (crafted) file
 HIGH_FLOOR = 0.05  # lowest exported score above this: the precision/recall curve is visibly truncated
 
 
@@ -58,9 +59,9 @@ def _png_size(f: BinaryIO) -> tuple[int, int, int] | None:
                 return None
             size = struct.unpack(">II", ihdr[:8])
             f.seek(4, 1)
-        elif kind == b"eXIf":
+        elif kind == b"eXIf":  # may also follow the image data
             return size[0], size[1], _exif_orientation(f.read(min(length, 1 << 16)))
-        elif kind in (b"IDAT", b"IEND"):
+        elif kind == b"IEND":
             return size[0], size[1], 1
         else:
             f.seek(length + 4, 1)
@@ -88,7 +89,7 @@ def _jpeg_size(f: BinaryIO) -> tuple[int, int, int] | None:
             return None
         if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):  # SOFn
             sof = f.read(6)
-            if len(sof) < 6 or sof[5] == 0 or length != 6 + 3 * sof[5]:
+            if len(sof) < 6 or sof[5] == 0 or length != 6 + 3 * sof[5] or len(f.read(3 * sof[5])) < 3 * sof[5]:
                 return None
             h, w = struct.unpack(">HH", sof[1:5])
             return w, h, orientation
@@ -122,18 +123,46 @@ def image_size(path: Path) -> tuple[int, int]:
 
 
 def _is_appledouble(p: Path) -> bool:
-    """macOS metadata companion ('._x.jpg' next to 'x.jpg') on non-Apple file systems; not a file of its own."""
-    return p.name.startswith("._") and (p.parent / p.name[2:]).exists()
+    """macOS metadata companion ('._x.jpg' next to 'x.jpg') on non-Apple file systems; not an image or label."""
+    if not p.name.startswith("._") or not (p.parent / p.name[2:]).exists():
+        return False
+    try:
+        with p.open("rb") as f:
+            return f.read(4) == b"\x00\x05\x16\x07"
+    except OSError as e:
+        raise InputError(f"cannot read {p}: {e}") from e
+
+
+def _walk(root: Path, suffixes: set[str]) -> list[Path]:
+    """All files below ``root`` with one of the suffixes, following directory links. Nothing is skipped silently."""
+
+    def fail(e: OSError) -> None:
+        raise InputError(f"cannot read directory {e.filename}: {e.strerror}") from e
+
+    out: list[Path] = []
+    seen: set[str] = set()
+    for folder, _, files in os.walk(root, followlinks=True, onerror=fail):
+        real = os.path.realpath(folder)
+        if real in seen:
+            raise InputError(f"{folder}: directory reached twice through symbolic links")
+        seen.add(real)
+        for name in files:
+            p = Path(folder, name)
+            # Not Path.suffix: it is empty for a file called just ".txt".
+            if os.path.splitext("x" + name)[1].lower() not in suffixes:
+                continue
+            if not p.is_file():
+                raise InputError(f"{p}: broken link or not a regular file")
+            if not _is_appledouble(p):
+                out.append(p)
+    return sorted(out)
 
 
 def _index_images(images_dir: Path) -> dict[str, PurePosixPath]:
     """Map each unique file stem to the image path relative to ``images_dir``."""
     out: dict[str, PurePosixPath] = {}
-    for p in sorted(images_dir.rglob("*")):
-        suffix = p.suffix.lower()
-        if suffix not in READABLE | UNREADABLE or not p.is_file() or _is_appledouble(p):
-            continue
-        if suffix in UNREADABLE:
+    for p in _walk(images_dir, READABLE | UNREADABLE):
+        if p.suffix.lower() not in READABLE:
             raise InputError(f"{p}: YOLO txt input supports JPEG and PNG images only (convert it, or use COCO JSON)")
         rel = PurePosixPath(p.relative_to(images_dir).as_posix())
         if rel.stem in out:
@@ -151,9 +180,7 @@ def _label_files(root: Path, images: dict[str, PurePosixPath], label: str, flat_
     """Map image stem -> txt file. Files must mirror the image path; predictions may also be flat (Ultralytics)."""
     out: dict[str, Path] = {}
     unmatched: list[str] = []
-    for p in sorted(root.rglob("*")):
-        if not p.name.lower().endswith(".txt") or not p.is_file() or _is_appledouble(p):
-            continue
+    for p in _walk(root, {".txt"}):
         rel = PurePosixPath(p.relative_to(root).as_posix())
         img = images.get(rel.stem)
         if img is None and rel.name == "classes.txt":  # written next to the labels by some annotation tools

@@ -111,6 +111,7 @@ compare the **old** files. Use the directory each run prints as "Results saved t
 - `--names classes.txt` (optional): one class name per line, in class-index order.
 - An image without a `.txt` file counts as "no objects" / "no detections" and is reported in a warning. detdiff cannot
   tell an interrupted export from a model that found nothing, so check that count.
+- Sub-directories and directory links are followed; images outside `--images` (via links) are evaluated but not drawn.
 - JPEG and PNG images only. Other ambiguous input (missing confidences, polygons, files without an image) is an error.
 
 Using Ultralytics YOLO? The [verified guide](https://github.com/Jack0423/detdiff/blob/main/docs/guides/ultralytics.md) covers both routes, the category-id pitfall that
