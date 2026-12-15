@@ -86,6 +86,9 @@ detdiff compare --gt dataset/labels/val --images dataset/images/val \
   --baseline runs/detect/old/labels --candidate runs/detect/new/labels
 ```
 
+If `runs/detect/new` already exists, Ultralytics writes to a new numbered directory instead, and the command above would
+compare the **old** files. Use the directory each run prints as "Results saved to", or start without `runs/detect`.
+
 | Exit code | Meaning |
 |---|---|
 | 0 | ran successfully, all gates passed (or none configured) |

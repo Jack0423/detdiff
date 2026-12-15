@@ -18,20 +18,27 @@ from detdiff.yolo import image_size, load_names, load_yolo
 FIX = Path(__file__).parent / "fixtures" / "coco_val2017_500"
 
 
-def png(w: int, h: int) -> bytes:
-    ihdr = b"IHDR" + struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
-    return b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + ihdr + struct.pack(">I", zlib.crc32(ihdr))
+def exif(orientation: int, order: str = "<") -> bytes:
+    entry = struct.pack(order + "HHIHH", 0x0112, 3, 1, orientation, 0)
+    return (b"II" if order == "<" else b"MM") + struct.pack(order + "HIH", 42, 8, 1) + entry
+
+
+def chunk(kind: bytes, data: bytes) -> bytes:
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+
+def png(w: int, h: int, orientation: int | None = None) -> bytes:
+    out = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"gAMA", b"abcd")
+    return out + (chunk(b"eXIf", exif(orientation)) if orientation else b"") + chunk(b"IDAT", b"")
 
 
 def jpeg(w: int, h: int, orientation: int | None = None, order: str = "<", sof: int = 0xC0) -> bytes:
     out = b"\xff\xd8\xff\xe0\x00\x04ab"
     if orientation is not None:
-        entry = struct.pack(order + "HHIHH", 0x0112, 3, 1, orientation, 0)
-        tiff = (b"II" if order == "<" else b"MM") + struct.pack(order + "HIH", 42, 8, 1) + entry
-        seg = b"Exif\x00\x00" + tiff
+        seg = b"Exif\x00\x00" + exif(orientation, order)
         out += b"\xff\xe1" + struct.pack(">H", len(seg) + 2) + seg
     out += b"\xff\xc4\x00\x04zz"  # a DHT segment (0xC4) must not be read as a frame header
-    return out + b"\xff\xff" + bytes([sof]) + struct.pack(">HBHHB", 8, 8, h, w, 3)
+    return out + b"\xff\xff" + bytes([sof]) + struct.pack(">HBHHB", 17, 8, h, w, 3) + bytes(9)
 
 
 def make(tmp_path: Path, files: dict[str, str | bytes]) -> Path:
@@ -65,7 +72,9 @@ def cli(root: Path, *extra: str) -> int:
 @pytest.mark.parametrize("orientation", range(1, 9))
 def test_jpeg_exif_orientation(tmp_path, orientation, order):
     (tmp_path / "x.jpg").write_bytes(jpeg(640, 480, orientation, order))
-    assert image_size(tmp_path / "x.jpg") == ((480, 640) if orientation >= 5 else (640, 480))
+    (tmp_path / "x.png").write_bytes(png(640, 480, orientation))
+    want = (480, 640) if orientation >= 5 else (640, 480)
+    assert image_size(tmp_path / "x.jpg") == image_size(tmp_path / "x.png") == want
 
 
 def test_image_size_by_content(tmp_path):
@@ -82,6 +91,20 @@ def test_broken_images_are_errors(tmp_path, data):
     (tmp_path / "x.jpg").write_bytes(data)
     with pytest.raises(InputError, match="image size"):
         image_size(tmp_path / "x.jpg")
+
+
+def test_crafted_headers_are_rejected(tmp_path):
+    empty_sof = bytes.fromhex("ffd8ffc000020800100020")
+    short_ihdr = png(9, 9).replace(struct.pack(">I", 13) + b"IHDR", struct.pack(">I", 5) + b"IHDR")
+    for data in (
+        empty_sof,
+        short_ihdr,
+        b"\xff\xd8" + b"\xff" * 2_000_000,
+        png(9, 9)[:33] + chunk(b"tEXt", b"") * 20_000,
+    ):
+        (tmp_path / "x.jpg").write_bytes(data)
+        with pytest.raises(InputError, match="image size"):
+            image_size(tmp_path / "x.jpg")
 
 
 @pytest.mark.parametrize("cut", range(2, len(jpeg(64, 48, 6)) - 1))
@@ -125,7 +148,8 @@ def test_pixel_boxes_and_end_to_end(tmp_path, capsys):
         ({"base/a.txt": "0 .5 .5 .2 .2 nan\n"}, "finite"),
         ({"base/a.txt": "0.5 .5 .5 .2 .2 .9\n"}, "integer"),
         ({"base/a.txt": "-1 .5 .5 .2 .2 .9\n"}, "integer"),
-        ({"base/a.txt": "cat .5 .5 .2 .2 .9\n"}, "not a number"),
+        ({"base/a.txt": "cat .5 .5 .2 .2 .9\n"}, "integer index"),
+        ({"base/a.txt": "0 x .5 .2 .2 .9\n"}, "not a number"),
         ({"base/a.txt": b"\xff\xfe\x00"}, "cannot read"),
         ({"base/zzz.txt": "0 .5 .5 .2 .2 .9\n"}, "without a matching image"),
         ({"gt/val/a.txt": "0 .5 .5 .2 .2\n"}, "without a matching image"),
@@ -145,6 +169,47 @@ def test_directory_without_matches_is_an_error(tmp_path):
     with pytest.raises(InputError, match="no candidate .txt file"):
         load(root)
     assert cli(root) == 2
+
+
+def test_hidden_files_count_and_only_macos_metadata_is_skipped(tmp_path):
+    files = {
+        **BASE,
+        "img/.b.png": png(10, 10),  # a real, hidden image
+        "gt/.b.txt": "0 .5 .5 .2 .2\n",
+        "base/.b.txt": "0 .5 .5 .2 .2 .9\n",
+        "img/._a.jpg": b"\x00\x05\x16\x07",  # AppleDouble companion of a.jpg
+        "gt/._a.txt": b"\x00\x05\x16\x07",
+    }
+    ds, (base, cand), _ = load(make(tmp_path, files))
+    assert set(ds.images) == {"a", "b", ".b"}
+    assert sum(g.image_id == ".b" for g in ds.annotations) == sum(p.image_id == ".b" for p in base) == 1
+    assert compare(ds, base, cand)["overall"]["regressed"] == 3
+
+
+def test_uppercase_suffixes(tmp_path):
+    files = {"img/a.JPG": jpeg(9, 9), "gt/a.TXT": "0 .5 .5 .2 .2", "base/a.TXT": "0 .5 .5 .2 .2 1", "cand/a.txt": ""}
+    ds, (base, cand), _ = load(make(tmp_path, files))
+    assert (len(ds.annotations), len(base), len(cand)) == (1, 1, 0)
+
+
+def test_class_indices_are_exact(tmp_path):
+    root = make(tmp_path, {**BASE, "gt/a.txt": "3.0 .5 .5 .2 .2\n", "base/a.txt": "3 .5 .5 .2 .2 .9\n"})
+    ds, (base, _), _ = load(root)
+    assert ds.annotations[0].category_id == base[0].category_id == 3
+    make(root, {"gt/a.txt": "9007199254740993 .5 .5 .2 .2\n"})  # would round to ...992 as a float
+    with pytest.raises(InputError, match="integer index"):
+        load(root)
+
+
+def test_class_confusion_gets_no_remap_advice(tmp_path):
+    files: dict[str, str | bytes] = {}
+    for i in range(40):
+        files.update({f"img/{i}.png": png(50, 50), f"gt/{i}.txt": "0 .5 .5 .4 .4\n"})
+        files.update({f"{d}/{i}.txt": "1 .5 .5 .4 .4 .9\n" for d in ("base", "cand")})
+    ds, (base, cand), _ = load(make(tmp_path, files), ["cat", "dog"])
+    text = " ".join(compare(ds, base, cand)["warnings"])
+    assert "may be misaligned" in text and "same class order" in text
+    assert "remap" not in text
 
 
 def test_stems_are_literal_and_nested_layouts(tmp_path):
@@ -173,7 +238,7 @@ def test_warnings_for_duplicates_and_score_floor(tmp_path):
     assert len(ds.annotations) == 1 and len(base) == 2
     text = "\n".join(warnings)
     assert "ground truth: ignored 1 exact duplicate" in text
-    assert "baseline: 1 exact duplicate row(s), counted as false positives" in text
+    assert "baseline: 1 exact duplicate row(s), kept" in text
     assert "baseline: the lowest score is 0.9" in text
     assert "candidate: the lowest score" not in text
 

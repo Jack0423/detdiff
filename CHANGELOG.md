@@ -5,7 +5,7 @@
   `class cx cy w h`; predictions with a trailing confidence, e.g. Ultralytics `save_txt=True save_conf=True`). No COCO
   JSON conversion and no category-id remapping. Needs `--images` (JPEG/PNG; pixel sizes are read from the file headers,
   still without dependencies). `--names` takes a text file with one class name per line.
-- Ambiguous txt input is an error (exit 2): missing confidences, polygons/rotated boxes, pixel coordinates, files
+- Ambiguous txt input is an error (exit 2): missing confidences, polygons/rotated boxes, coordinates outside 0–1, files
   without a matching image, duplicate image stems, unsupported image formats. Images without a txt file, exact duplicate
   rows and a high lowest score are reported as warnings.
 - COCO JSON input, its results and the JSON output format are unchanged.

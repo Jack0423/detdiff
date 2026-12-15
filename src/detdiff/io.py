@@ -52,6 +52,7 @@ class Dataset:
     categories: dict[Any, str] = field(default_factory=dict)
     annotations: list[Box] = field(default_factory=list)
     has_gt: bool = True
+    class_indices: bool = False  # ids are class indices on both sides by construction (YOLO txt): no remap advice
 
 
 def _read_json(path: str | Path) -> Any:

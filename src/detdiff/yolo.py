@@ -7,6 +7,7 @@ Anything ambiguous is an error: a wrong guess here would silently produce wrong 
 from __future__ import annotations
 
 import math
+import re
 import struct
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
@@ -17,23 +18,14 @@ from .io import Box, Dataset, InputError
 READABLE = {".jpg", ".jpeg", ".png"}
 # Formats detectors commonly accept but whose size we do not read. Skipping them would shrink the dataset silently.
 UNREADABLE = {".avif", ".bmp", ".dng", ".gif", ".heic", ".heif", ".jp2", ".mpo", ".pfm", ".tif", ".tiff", ".webp"}
+CLASS_INDEX = re.compile(r"[0-9]{1,9}(\.0*)?")  # some writers emit "0.0"
 COORD_TOL = 0.01  # writers may exceed the image by rounding; pixel coordinates are far outside this
+MAX_HEADER_BLOCKS = 10_000  # JPEG segments / PNG chunks scanned before giving up on a (crafted) file
 HIGH_FLOOR = 0.05  # lowest exported score above this: the precision/recall curve is visibly truncated
 
 
-def _png_size(f: BinaryIO) -> tuple[int, int] | None:
-    head = f.read(24)
-    if len(head) < 24 or head[12:16] != b"IHDR":
-        return None
-    w, h = struct.unpack(">II", head[16:24])
-    return w, h
-
-
-def _exif_orientation(seg: bytes) -> int:
-    """Orientation tag (1-8) of a JPEG APP1 segment; 1 when absent or malformed."""
-    if not seg.startswith(b"Exif\x00\x00"):
-        return 1
-    tiff = seg[6:]
+def _exif_orientation(tiff: bytes) -> int:
+    """Orientation tag (1-8) of an EXIF block; 1 when absent or malformed."""
     order = {b"II": "<", b"MM": ">"}.get(tiff[:2])
     if order is None or len(tiff) < 8:
         return 1
@@ -52,41 +44,61 @@ def _exif_orientation(seg: bytes) -> int:
     return 1
 
 
-def _jpeg_size(f: BinaryIO) -> tuple[int, int] | None:
+def _png_size(f: BinaryIO) -> tuple[int, int, int] | None:
+    f.seek(8)
+    size = None
+    for _ in range(MAX_HEADER_BLOCKS):
+        head = f.read(8)
+        if len(head) < 8:
+            return None
+        length, kind = struct.unpack(">I4s", head)
+        if size is None:  # IHDR must come first
+            ihdr = f.read(13)
+            if kind != b"IHDR" or length != 13 or len(ihdr) < 13:
+                return None
+            size = struct.unpack(">II", ihdr[:8])
+            f.seek(4, 1)
+        elif kind == b"eXIf":
+            return size[0], size[1], _exif_orientation(f.read(min(length, 1 << 16)))
+        elif kind in (b"IDAT", b"IEND"):
+            return size[0], size[1], 1
+        else:
+            f.seek(length + 4, 1)
+    return None
+
+
+def _jpeg_size(f: BinaryIO) -> tuple[int, int, int] | None:
     f.seek(2)
     orientation = 1
-    while True:
-        b = f.read(1)
-        if b != b"\xff":
+    for _ in range(MAX_HEADER_BLOCKS):
+        pair = f.read(2)
+        if len(pair) < 2 or pair[0] != 0xFF:
             return None
-        while b == b"\xff":  # fill bytes
-            b = f.read(1)
-        if not b:
-            return None
-        marker = b[0]
+        marker = pair[1]
+        if marker == 0xFF:  # fill byte: the second 0xFF may start the marker
+            f.seek(-1, 1)
+            continue
         if marker == 0x01 or 0xD0 <= marker <= 0xD7:  # standalone markers
             continue
         if marker in (0xD9, 0xDA):  # end of image / start of scan before any frame header
             return None
         raw = f.read(2)
-        if len(raw) < 2:
-            return None
-        length = struct.unpack(">H", raw)[0] - 2
+        length = struct.unpack(">H", raw)[0] - 2 if len(raw) == 2 else -1
         if length < 0:
             return None
         if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):  # SOFn
-            sof = f.read(5)
-            if len(sof) < 5:
+            sof = f.read(6)
+            if len(sof) < 6 or sof[5] == 0 or length != 6 + 3 * sof[5]:
                 return None
             h, w = struct.unpack(">HH", sof[1:5])
-            # Viewers and detectors apply EXIF rotation; orientations 5-8 swap the axes.
-            return (h, w) if orientation >= 5 else (w, h)
+            return w, h, orientation
         if marker == 0xE1:
             seg = f.read(length)
-            if orientation == 1:
-                orientation = _exif_orientation(seg)
+            if orientation == 1 and seg.startswith(b"Exif\x00\x00"):
+                orientation = _exif_orientation(seg[6:])
         else:
             f.seek(length, 1)
+    return None
 
 
 def image_size(path: Path) -> tuple[int, int]:
@@ -105,7 +117,13 @@ def image_size(path: Path) -> tuple[int, int]:
         raise InputError(f"cannot read image {path}: {e}") from e
     if size is None or min(size) <= 0:
         raise InputError(f"{path}: cannot read the image size (not a valid JPEG or PNG)")
-    return size
+    w, h, orientation = size
+    return (h, w) if orientation >= 5 else (w, h)  # 5-8 rotate by 90 degrees; viewers and detectors apply this
+
+
+def _is_appledouble(p: Path) -> bool:
+    """macOS metadata companion ('._x.jpg' next to 'x.jpg') on non-Apple file systems; not a file of its own."""
+    return p.name.startswith("._") and (p.parent / p.name[2:]).exists()
 
 
 def _index_images(images_dir: Path) -> dict[str, PurePosixPath]:
@@ -113,7 +131,7 @@ def _index_images(images_dir: Path) -> dict[str, PurePosixPath]:
     out: dict[str, PurePosixPath] = {}
     for p in sorted(images_dir.rglob("*")):
         suffix = p.suffix.lower()
-        if p.name.startswith(".") or suffix not in READABLE | UNREADABLE or not p.is_file():
+        if suffix not in READABLE | UNREADABLE or not p.is_file() or _is_appledouble(p):
             continue
         if suffix in UNREADABLE:
             raise InputError(f"{p}: YOLO txt input supports JPEG and PNG images only (convert it, or use COCO JSON)")
@@ -133,8 +151,8 @@ def _label_files(root: Path, images: dict[str, PurePosixPath], label: str, flat_
     """Map image stem -> txt file. Files must mirror the image path; predictions may also be flat (Ultralytics)."""
     out: dict[str, Path] = {}
     unmatched: list[str] = []
-    for p in sorted(root.rglob("*.txt")):
-        if p.name.startswith(".") or not p.is_file():
+    for p in sorted(root.rglob("*")):
+        if not p.name.lower().endswith(".txt") or not p.is_file() or _is_appledouble(p):
             continue
         rel = PurePosixPath(p.relative_to(root).as_posix())
         img = images.get(rel.stem)
@@ -181,14 +199,15 @@ def _parse(path: Path, label: str, has_score: bool) -> list[tuple[int, tuple[flo
                 hint = "; polygons, rotated boxes and keypoints are not supported"
             fmt = "class cx cy w h" + (" conf" if has_score else "")
             raise InputError(f"{where}: {label} rows need {want} columns '{fmt}', got {len(parts)}{hint}")
+        if not CLASS_INDEX.fullmatch(parts[0]):
+            raise InputError(f"{where}: class must be a non-negative integer index, got {parts[0]!r}")
+        cls = int(parts[0].split(".")[0])
         try:
             vals = [float(v) for v in parts]
         except ValueError as e:
             raise InputError(f"{where}: not a number ({e})") from e
         if not all(math.isfinite(v) for v in vals):
             raise InputError(f"{where}: values must be finite")
-        if vals[0] < 0 or vals[0] != int(vals[0]):
-            raise InputError(f"{where}: class must be a non-negative integer, got {parts[0]!r}")
         if any(not -COORD_TOL <= v <= 1 + COORD_TOL for v in vals[1:5]):
             raise InputError(f"{where}: coordinates must be normalised to 0-1, got {' '.join(parts[1:5])}")
         # Clipping and rounding can produce zero-size predictions; they can never match. A zero-size GT is an error.
@@ -196,7 +215,7 @@ def _parse(path: Path, label: str, has_score: bool) -> list[tuple[int, tuple[flo
             raise InputError(f"{where}: box width and height must be positive")
         if has_score and not 0 <= vals[5] <= 1:
             raise InputError(f"{where}: confidence must be between 0 and 1, got {parts[5]!r}")
-        rows.append((int(vals[0]), tuple(vals[1:])))
+        rows.append((cls, tuple(vals[1:])))
     return rows
 
 
@@ -215,9 +234,11 @@ def load_names(path: str | Path) -> list[str]:
         raise InputError(f"{p}: no class names")
     if "" in names:
         raise InputError(f"{p}:{names.index('') + 1}: empty line; every line is one class index")
-    dup = next((n for i, n in enumerate(names) if n in names[:i]), None)
-    if dup is not None:
-        raise InputError(f"{p}: duplicate class name {dup!r}")
+    seen: set[str] = set()
+    for n in names:
+        if n in seen:
+            raise InputError(f"{p}: duplicate class name {n!r}")
+        seen.add(n)
     return names
 
 
@@ -262,7 +283,7 @@ def load_yolo(
             warnings.append(f"{label}: {missing} of {len(images)} images have no .txt file, read as {meaning}.")
         if dups and has_score:
             warnings.append(
-                f"{label}: {dups} exact duplicate row(s), counted as false positives. Ultralytics appends to existing "
+                f"{label}: {dups} exact duplicate row(s), kept; above --conf they count as false positives. Ultralytics appends to existing "
                 ".txt files, so re-running into the same directory mixes runs: export into an empty one."
             )
         elif dups:
@@ -271,8 +292,8 @@ def load_yolo(
             floor = min(b.score for b in boxes)
             if floor > HIGH_FLOOR:
                 warnings.append(
-                    f"{label}: the lowest score is {floor:.3g}. If the export used a confidence threshold, AP is "
-                    "underestimated and not comparable; export both models with the same low one (e.g. conf=0.001)."
+                    f"{label}: the lowest score is {floor:.3g}. If the export used a confidence threshold, AP "
+                    "misses everything below it and the models may not be comparable; export both models with the same low one (e.g. conf=0.001)."
                 )
         return boxes
 
@@ -285,5 +306,6 @@ def load_yolo(
         },
         categories=dict(enumerate(names)) if names is not None else {c: str(c) for c in sorted(used)},
         annotations=gts,
+        class_indices=True,
     )
     return ds, preds, warnings

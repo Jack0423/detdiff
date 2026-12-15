@@ -75,12 +75,14 @@ COCO91 = [*range(1, 12), *range(13, 26), 27, 28, *range(31, 45), *range(46, 66),
 
 gt = json.load(open("instances_val.json"))
 gt_cat = {c["name"]: c["id"] for c in gt["categories"]}
-assert len(gt_cat) == len(gt["categories"]), "duplicate GT category names: map ids by an explicit table instead"
+if len(gt_cat) != len(gt["categories"]):
+    raise ValueError("duplicate GT category names: map ids by an explicit table instead")
 gt_img = {}
 for im in gt["images"]:  # Ultralytics' image_id: int(stem) if the stem is numeric, else the stem itself
     stem = Path(im["file_name"]).stem
     key = int(stem) if stem.isnumeric() else stem
-    assert key not in gt_img, f"two GT images share the key {key!r}"
+    if key in gt_img:
+        raise ValueError(f"two GT images share the key {key!r}")
     gt_img[key] = im["id"]
 names = yaml.safe_load(open("your_data.yaml"))["names"]  # {0: "person", 1: "bicycle", ...} or a list
 names = dict(enumerate(names)) if isinstance(names, list) else {int(k): str(v) for k, v in names.items()}
@@ -123,13 +125,16 @@ yolo val model=yolo11n.onnx data=your_data.yaml save_txt=True save_conf=True con
 detdiff compare --gt dataset/labels/val --images dataset/images/val --names names.txt \
   --baseline runs/detect/baseline/labels --candidate runs/detect/candidate/labels --report report.html
 ```
+- Layout: `labels/val` must mirror `images/val` (`x/a.jpg` ↔ `x/a.txt`), and file stems must be unique across the whole
+  image directory, because Ultralytics writes predictions into one flat directory. JPEG and PNG images only.
 - `names.txt` is optional: one class name per line, in the order of `names:` in your data YAML.
 - **Export into a new directory.** Ultralytics *appends* to existing txt files, so a repeated run into the same directory
   mixes both runs. detdiff warns about exact duplicate rows but cannot detect a mix of two different models. Use the
   directory each run prints as "Results saved to"; a global `runs_dir` setting can move it.
 - Use the same low `conf` for both. Both models must have the same class order as the labels.
 - Detection models only: `save_txt` of segment, pose and OBB models has other columns and is rejected.
-- Ultralytics writes no txt for an image without detections; detdiff reports how many are missing.
+- Ultralytics writes no txt for an image without detections; detdiff reports how many are missing. If no prediction file
+  matches any image, detdiff stops with exit code 2.
 
 Verified on 2026-12-15 (ultralytics 8.4.236, yolo11n, CPU, the same 500 COCO images with box-only YOLO labels, 3,778
 objects). For `.pt` with default batching vs `.onnx`, the txt route and the `save_json` route (ids remapped, same

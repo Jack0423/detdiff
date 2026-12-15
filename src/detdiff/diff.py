@@ -247,8 +247,11 @@ def category_agreement(ds: Dataset, preds: list[Box], s: Settings) -> dict[str, 
     return out
 
 
-def _alignment_warning(label: str, a: dict[str, Any]) -> str | None:
-    """Warn on low agreement, or when an index reading of the ids clearly explains the disagreement."""
+def _alignment_warning(label: str, a: dict[str, Any], class_indices: bool = False) -> str | None:
+    """Warn on low agreement, or when an index reading of the ids clearly explains the disagreement.
+
+    ``class_indices``: both sides already use class indices (YOLO txt), so remapping ids is never the advice.
+    """
     if a["matched_pairs"] < MIN_ALIGNMENT_EVIDENCE or a["agreement"] is None:
         return None
     agree = a["agreement"]
@@ -258,7 +261,7 @@ def _alignment_warning(label: str, a: dict[str, Any]) -> str | None:
         if v is not None
     }
     hint = None
-    if alts:
+    if alts and not class_indices:
         best = max(alts.values())
         winners = [d for d, v in alts.items() if v == best]
         # The index reading must be good in absolute terms and at least halve the disagreement; ties give no hint.
@@ -276,6 +279,8 @@ def _alignment_warning(label: str, a: dict[str, Any]) -> str | None:
         f"{a['matched_pairs']} detections matched class-agnostically to a GT box carry that box's category id "
         "(expected for misaligned ids, or for a model that confuses classes heavily)."
     )
+    if class_indices:
+        msg += " Check that the model was trained with the same class order as the labels."
     if hint:
         msg += (
             f" Reading the ids as {hint[0]} class indices into the GT category ids sorted ascending would give "
@@ -291,7 +296,7 @@ def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Se
     if not ds.has_gt:
         return compare_without_gt(ds, baseline, candidate, s)
     # GT identity is the position in the dataset, whatever uids a caller of the Python API supplied.
-    ds = Dataset(ds.images, ds.categories, [replace(g, uid=i) for i, g in enumerate(ds.annotations)], True)
+    ds = replace(ds, annotations=[replace(g, uid=i) for i, g in enumerate(ds.annotations)])
     base, cand = _run_model(ds, baseline, s), _run_model(ds, candidate, s)
     regular = [g for g in ds.annotations if not g.iscrowd]
 
@@ -454,7 +459,7 @@ def compare(ds: Dataset, baseline: list[Box], candidate: list[Box], settings: Se
     overall["improved_images"] = sum(1 for r in images if r["gained_tp"] + r["removed_fp"] > 0)
 
     alignment = {"baseline": category_agreement(ds, baseline, s), "candidate": category_agreement(ds, candidate, s)}
-    warnings = [w for w in (_alignment_warning(k, v) for k, v in alignment.items()) if w]
+    warnings = [w for w in (_alignment_warning(k, v, ds.class_indices) for k, v in alignment.items()) if w]
     if extra_cats:
         warnings.append(
             f"Predictions use category ids not in ground truth: {extra_cats}. They count as false "
