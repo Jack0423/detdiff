@@ -4,13 +4,12 @@
 - B3 Show HN / Reddit posts in the owner's own words — welcome but not required; growth must not depend on it.
 
 ## Ready — Amendment A2/A3 priorities (highest first)
-1. [ ] **R030 Finish the 0.3.0 release** — after the owner approves: verify `pip install detdiff==0.3.0`, GitHub release with
-   SHA256SUMS from the publishing run (RELEASE_CHECKLIST step 6).
-3. [ ] **U1 First-run UX + listing** — README/PyPI metadata vs actual features, keywords, project URLs, demo.
-4. [ ] **G6 Weekly metrics** (stars, forks, views, referrers, clones, PyPI downloads, feedback) + **G7 triage**.
-5. [ ] **R1 Competitor & user-problem research** — FiftyOne, TIDE, Ultralytics, supervision, MMDetection issues.
+1. [ ] **R1 Competitor & user-problem research** — FiftyOne, TIDE, Ultralytics, supervision, MMDetection issues.
+2. [ ] **G6 Weekly metrics** (stars, forks, views, referrers, clones, PyPI downloads, feedback) + **G7 triage**.
 
 ## Done
+- [x] U1 first-run UX + listing: bare-command help, demo page links to the repo, CI example, Python classifiers (PR #4); repo homepage and topics set (2026-12-16)
+- [x] R030 0.3.0 released: PyPI install verified, GitHub release with SHA256SUMS from the publishing run (2026-12-16)
 - [x] DG1 guide guards reviewed on the external-docs track (asserts → ValueError), no open P0/P1 (2026-12-15)
 - [x] E1 evidence review → D13: YOLO txt input built (PR #3, 3 Codex rounds, 0.3.0); Action and exporters deferred (2026-12-15)
 - [x] R020 0.2.0 released (REL020c, A3): PyPI + GitHub release, 2026-12-14.
