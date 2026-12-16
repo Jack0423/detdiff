@@ -77,6 +77,18 @@ detdiff compare \
 `--markdown` writes a short GitHub-flavoured summary (metrics, size buckets, worst classes, most regressed
 images, gates) for a PR comment or `$GITHUB_STEP_SUMMARY`; class and file names are escaped.
 
+In GitHub Actions, after the step that writes your candidate model's predictions:
+
+```yaml
+- run: pip install detdiff
+- name: Compare with the released model
+  run: >
+    detdiff compare --gt annotations.json --baseline preds_released.json --candidate preds_new.json
+    --report detdiff.html --markdown detdiff.md --max-class-recall-drop 0.05
+- if: always()   # show the summary when the gate fails, too
+  run: test ! -f detdiff.md || cat detdiff.md >> "$GITHUB_STEP_SUMMARY"
+```
+
 YOLO txt labels instead of COCO JSON? Pass directories (detdiff ≥ 0.3):
 
 ```bash

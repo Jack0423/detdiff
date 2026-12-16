@@ -193,6 +193,13 @@ def test_cli_no_gt_runs(tmp_path, capsys):
     assert "behaviour diff" in capsys.readouterr().out
 
 
+def test_bare_command_shows_help_and_fails(capsys):
+    assert main([]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "detdiff demo" in captured.err and "compare" in captured.err
+
+
 def test_demo_end_to_end(tmp_path, capsys):
     assert main(["demo", "--out", str(tmp_path / "d")]) == 0
     out = capsys.readouterr().out
