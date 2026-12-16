@@ -149,3 +149,10 @@ Design challenge before coding: conditional go, see D13. Package and external-do
 | 3 (final) | **No P0/P1 on either track.** P2 broken extensionless directory link skipped | Fixed after round 3 with a test (not re-reviewed) |
 Acceptance run (local): Ultralytics 8.4.236 yolo11n, 500 COCO images, real `save_txt` vs `save_json`: identical status for all
 3,778 objects and identical FP counts; AP differs by < 1e-5 (6-digit rounding). Image sizes equal Pillow's for all 500 files.
+
+## U1 — 2026-12-16 — First-run UX and listing (PR #4), package track, 2 rounds
+| Round | Findings | Resolution |
+|---|---|---|
+| 1 (a3e56df) | No P0/P1. P2 stale CI summary after an input error; P2 demo wording said one class regressed (two did); P2 demo page title overwritten at runtime; P3 CHANGELOG wording, unlabelled shell | All fixed; the README example writes to `RUNNER_TEMP` and uploads the HTML report |
+| 2 (a95ed46) | No P0/P1/P2. P3 upload action not asserted; P3 README excerpt omitted the second class | Both applied afterwards with a formatting fix (not re-reviewed) |
+Not covered: the README workflow ran locally (steps 2 and 3) and passed actionlint, but not as a live GitHub run.

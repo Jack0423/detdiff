@@ -34,9 +34,13 @@ def _nonneg_int(v: str) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="detdiff", description="Git diff for computer vision models.")
+    p = argparse.ArgumentParser(
+        prog="detdiff",
+        description="Git diff for object detection models: see what got worse between two model versions.",
+        epilog="New here? `detdiff demo` writes an example report. Then run `detdiff compare --help`.",
+    )
     p.add_argument("--version", action="version", version=f"detdiff {__version__}")
-    sub = p.add_subparsers(dest="cmd", required=True)
+    sub = p.add_subparsers(dest="cmd")
 
     c = sub.add_parser(
         "compare",
@@ -286,6 +290,9 @@ def _main(argv: Sequence[str] | None) -> int:
         a = parser.parse_args(argv)
     except SystemExit as e:
         return EXIT_INPUT if e.code not in (0, None) else EXIT_OK
+    if a.cmd is None:  # bare `detdiff`: show the commands, but still exit 2 so a broken CI step does not pass
+        parser.print_help(sys.stderr)
+        return EXIT_INPUT
     try:
         return run_compare(a) if a.cmd == "compare" else run_demo(a)
     except InputError as e:

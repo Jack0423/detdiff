@@ -11,7 +11,7 @@ exactly which **images, objects and classes got worse** — then fail CI when it
 **[Real-model case study](https://github.com/Jack0423/detdiff/blob/main/docs/case-studies/torchvision-mobilenet-800-vs-320.md)**: a 3× faster torchvision detector on
 500 COCO images keeps most large-object recall but loses 305 of 1,524 small objects (at `--conf 0.5`) — accuracy numbers re-checked in CI.
 
-![detdiff report: mAP improved while one class regressed](https://raw.githubusercontent.com/Jack0423/detdiff/main/docs/assets/report-summary.jpg)
+![detdiff report: mAP improved while recall dropped for two classes](https://raw.githubusercontent.com/Jack0423/detdiff/main/docs/assets/report-summary.jpg)
 
 Retraining, fine-tuning, INT8/FP16 quantization, ONNX/TensorRT export or a new architecture can raise mAP while
 quietly breaking one class or small objects. A single aggregate number will not show you that. detdiff will:
@@ -24,10 +24,11 @@ AP@50            86.8%      78.4%     -8.4
 
 largest per-class recall drops (classes with >= 10 GT objects):
   diamond                        -21.8 pp  (GT 55, lost 16, gained 4)   ← …but this class broke
+  circle                         -10.3 pp  (GT 68, lost 8, gained 1)
 regression gates:
   [FAIL] max_class_recall_drop: 0.218182 (diamond) (limit 0.05)
 ```
-<sub>Output of the built-in demo (`detdiff demo`). The demo data and both "models" are synthetic, generated
+<sub>Shortened output of the built-in demo (`detdiff demo`). The demo data and both "models" are synthetic, generated
 from a fixed seed to illustrate a quantization-style regression; no real model is involved.</sub>
 
 Every regressed image is one click away, with baseline and candidate side by side:
@@ -76,6 +77,21 @@ detdiff compare \
 
 `--markdown` writes a short GitHub-flavoured summary (metrics, size buckets, worst classes, most regressed
 images, gates) for a PR comment or `$GITHUB_STEP_SUMMARY`; class and file names are escaped.
+
+In GitHub Actions (Linux or macOS runner), after the step that writes your candidate model's predictions:
+
+```yaml
+- run: pip install detdiff
+- name: Compare with the released model
+  run: >
+    detdiff compare --gt annotations.json --baseline preds_released.json --candidate preds_new.json
+    --report "$RUNNER_TEMP/detdiff.html" --markdown "$RUNNER_TEMP/detdiff.md" --max-class-recall-drop 0.05
+- if: always()   # show the summary when the gate fails, too
+  run: test ! -f "$RUNNER_TEMP/detdiff.md" || cat "$RUNNER_TEMP/detdiff.md" >> "$GITHUB_STEP_SUMMARY"
+- if: always()   # the HTML report, downloadable from the run page
+  uses: actions/upload-artifact@v4
+  with: { name: detdiff-report, path: "${{ runner.temp }}/detdiff.html" }
+```
 
 YOLO txt labels instead of COCO JSON? Pass directories (detdiff ≥ 0.3):
 

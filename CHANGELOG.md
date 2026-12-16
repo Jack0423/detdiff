@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+- `detdiff` without a command prints the full help with a pointer to `detdiff demo` (still exit code 2).
+- Added Python 3.9–3.13 classifiers; CI now also tests 3.11 and 3.12.
+- README: GitHub Actions example that keeps the summary and the HTML report when a gate fails.
+
 ## [0.3.0] — 2026-12-15
 - **YOLO txt input**: `--gt`, `--baseline` and `--candidate` can be directories of YOLO detection txt files (labels
   `class cx cy w h`; predictions with a trailing confidence, e.g. Ultralytics `save_txt=True save_conf=True`). No COCO
