@@ -12,10 +12,11 @@ REPO = "https://github.com/Jack0423/detdiff"
 URL = "https://jack0423.github.io/detdiff/"
 TITLE = "detdiff live demo: compare two object detection models"
 DESCRIPTION = (
-    "Example detdiff report (synthetic data): mAP improves while one class regresses. See which images, objects and "
+    "Example detdiff report (synthetic data): mAP improves while recall drops for two classes. See which images, objects and "
     "classes got worse between two versions of an object detection model."
 )
 OLD_TITLE = "<title>detdiff report</title>"
+SET_TITLE = "document.title = D.title;\n"  # would replace TITLE when the page runs
 HEAD = f"""<title>{TITLE}</title>
 <meta name="description" content="{DESCRIPTION}">
 <link rel="canonical" href="{URL}">
@@ -31,10 +32,10 @@ versions of an object detector. Synthetic data, no real model. Try it: <code>pip
 
 
 def build(html: str) -> str:
-    for marker in (OLD_TITLE, "<body>"):
+    for marker in (OLD_TITLE, "<body>", SET_TITLE):
         if html.count(marker) != 1:
             raise ValueError(f"expected exactly one {marker!r} in the report; was the template changed?")
-    return html.replace(OLD_TITLE, HEAD).replace("<body>", BANNER)
+    return html.replace(OLD_TITLE, HEAD).replace("<body>", BANNER).replace(SET_TITLE, "")
 
 
 if __name__ == "__main__":
