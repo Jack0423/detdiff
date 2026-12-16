@@ -4,8 +4,11 @@
 - B3 Show HN / Reddit posts in the owner's own words — welcome but not required; growth must not depend on it.
 
 ## Ready — Amendment A2/A3 priorities (highest first)
-1. [ ] **R1 Competitor & user-problem research** — FiftyOne, TIDE, Ultralytics, supervision, MMDetection issues.
-2. [ ] **G6 Weekly metrics** (stars, forks, views, referrers, clones, PyPI downloads, feedback) + **G7 triage**.
+1. [ ] **C3 INT8 case study** — FP32 vs INT8 export of one official checkpoint on the 500 COCO images (evidence: USER_RESEARCH R1).
+   Done when: reproducible script, same preprocessing for both models, per-class and size changes reported as found (also if INT8
+   loses little), README link, external-docs review.
+2. [ ] **R1 Competitor & user-problem research** — first pass done 2026-12-16; left: discussions, issue bodies, competitor changes.
+3. [ ] **G6 Weekly metrics** (stars, forks, views, referrers, clones, PyPI downloads, feedback) + **G7 triage**.
 
 ## Done
 - [x] U1 first-run UX + listing: bare-command help, demo page links to the repo, CI example, Python classifiers (PR #4); repo homepage and topics set (2026-12-16)

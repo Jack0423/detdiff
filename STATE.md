@@ -10,8 +10,7 @@
 - **Process now public**: major changes go branch → PR → Codex review → green CI → merge.
 - **Automation**: `visiondiff-autopilot` daily 10:03 (task id keeps the old name); shares `.agent/lock`.
 - **Stars**: 0 (2026-12-16). Views 18 (7 uniq), mostly Actions pages; pypistats 258 downloads/month (likely mirrors/CI).
-- **Next action**: R1 (competitor and user-problem research), then the next indexable guide or case study it supports; weekly
-  metrics due 2026-12-22.
+- **Next action**: C3 INT8 case study (TASKS.md), then the rest of R1; weekly metrics due 2026-12-22.
 - **Local note**: the global Ultralytics settings file has a stale `runs_dir` (old project path); set `YOLO_CONFIG_DIR` to a
   scratch directory before running `yolo`.
 
@@ -25,4 +24,4 @@
 - 2026-12-14 autopilot + interactive: REL020b ×3 (guide fixes, verbatim snippet tests); release still paused (D11); metrics; 101 tests.
 - 2026-12-14 interactive: folder rename fixed (.venv, scheduled task); Amendment A3 adopted (D12); REL020c ×2 no P0/P1; owner approved; detdiff 0.2.0 on PyPI, install verified, GitHub release created.
 - 2026-12-15 autopilot: E1 evidence review (D13) → YOLO txt input, PR #3, REL030 ×3, verified on real Ultralytics output; DG1 closed; v0.3.0 tagged, waiting for PyPI approval; metrics; 224 tests.
-- 2026-12-16 autopilot: 0.3.0 verified on PyPI + GitHub release (R030); U1 first-run/listing fixes, PR #4, 2 Codex rounds, merged; repo homepage + 3 topics; metrics; 228 tests.
+- 2026-12-16 autopilot: 0.3.0 verified on PyPI + GitHub release (R030); U1 first-run/listing fixes, PR #4, 2 Codex rounds, merged; repo homepage + 3 topics; R1 first pass → C3; metrics; 228 tests.

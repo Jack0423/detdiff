@@ -61,3 +61,16 @@ No account for any channel is available to the agent; all posting is an owner ac
 | [ultralytics#18428](https://github.com/ultralytics/ultralytics/issues/18428) | per-image precision/recall; merged in 8.4.40 | upstream now covers part of it (one model) |
 | [ultralytics#23987](https://github.com/ultralytics/ultralytics/issues/23987) | INT8 export much worse; diagnosed from aggregate curves | export-diff use case |
 | Searches: Action / mAP gate in CI; prediction exporters | no on-topic request found | deferred |
+
+## R1 first pass (2026-12-16): export/quantization drops and comparison requests
+Method: title-only GitHub issue search in ultralytics, fiftyone, supervision, mmdetection, onnxruntime, TIDE; the threads below
+were read (first ~9 comments). A small qualitative sample, not a demand estimate; most threads are old and closed.
+| Source | What happened | Bearing |
+|---|---|---|
+| [ultralytics#6478](https://github.com/ultralytics/ultralytics/issues/6478) (2023) | ONNX → TFLite INT8 on SKU-110K: AP50 0.93 → 0.629; user suspects dense objects suffer more, gets general advice | "which objects did INT8 lose?" is the question detdiff answers; also see #23987 above |
+| [ultralytics#15965](https://github.com/ultralytics/ultralytics/issues/15965) (2024) | ONNX → TFLite (no INT8): mAP50 0.891 → 0.055, closed without a diagnosis in the comments read | a collapse this large is a broken export; aggregate mAP already shows it, detdiff adds little |
+| [mmdetection#4660](https://github.com/open-mmlab/mmdetection/issues/4660) (2021) | PyTorch → ONNX: mAP 40.3 → 39.7, "have you tested this?" | small unexplained drop, good fit for a per-object diff |
+| [ultralytics#13791](https://github.com/ultralytics/ultralytics/issues/13791), [supervision#1376](https://github.com/roboflow/supervision/issues/1376) (2024) | want mAP small/medium/large (the first for rotated boxes) | some evidence for AP_S/M/L; the rotated-box part is out of scope |
+| [fiftyone#3365](https://github.com/voxel51/fiftyone/issues/3365) (2023) | compare two annotation versions of one dataset | adjacent use case, single request, no action |
+Conclusion: quantization is the first use case our README names, and we have no real INT8 example. Next: C3, an INT8 case study.
+Not searched yet: discussions, issue bodies, FiftyOne/TIDE feature changes.
