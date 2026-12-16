@@ -35,7 +35,9 @@ def test_demo_page_links_to_repo_and_keeps_report(tmp_path):
         page.build(report.replace("<body>", "<main>"))
 
 
-@pytest.mark.skipif(sys.platform == "win32" or not shutil.which("bash"), reason="the example targets Linux/macOS runners")
+@pytest.mark.skipif(
+    sys.platform == "win32" or not shutil.which("bash"), reason="the example targets Linux/macOS runners"
+)
 @pytest.mark.parametrize("missing_input", [False, True])
 def test_readme_actions_example_runs(tmp_path, missing_input):
     yaml = pytest.importorskip("yaml")
@@ -44,6 +46,7 @@ def test_readme_actions_example_runs(tmp_path, missing_input):
     install, compare, summary, upload = steps
     assert install["run"] == "pip install detdiff"
     assert summary["if"] == upload["if"] == "always()"
+    assert upload["uses"] == "actions/upload-artifact@v4"
     assert upload["with"]["path"] == "${{ runner.temp }}/detdiff.html"
     paths = build_demo(tmp_path / "d")
     for key, name in (("gt", "annotations"), ("baseline", "preds_released"), ("candidate", "preds_new")):

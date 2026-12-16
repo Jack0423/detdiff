@@ -24,10 +24,11 @@ AP@50            86.8%      78.4%     -8.4
 
 largest per-class recall drops (classes with >= 10 GT objects):
   diamond                        -21.8 pp  (GT 55, lost 16, gained 4)   ← …but this class broke
+  circle                         -10.3 pp  (GT 68, lost 8, gained 1)
 regression gates:
   [FAIL] max_class_recall_drop: 0.218182 (diamond) (limit 0.05)
 ```
-<sub>Output of the built-in demo (`detdiff demo`). The demo data and both "models" are synthetic, generated
+<sub>Shortened output of the built-in demo (`detdiff demo`). The demo data and both "models" are synthetic, generated
 from a fixed seed to illustrate a quantization-style regression; no real model is involved.</sub>
 
 Every regressed image is one click away, with baseline and candidate side by side:
