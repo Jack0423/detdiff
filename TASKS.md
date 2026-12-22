@@ -4,13 +4,13 @@
 - B3 Show HN / Reddit posts in the owner's own words — welcome but not required; growth must not depend on it.
 
 ## Ready — Amendment A2/A3 priorities (highest first)
-1. [ ] **U4 "No detections" message** — when no prediction txt matches, detdiff only suggests a wrong or empty directory. C3 and
-   USER_RESEARCH (R1 second pass) show the other common cause: an INT8 export that detects nothing. Done when: the error names both
-   causes, exit code stays 2, test, CHANGELOG. Ship with the unreleased PR #4 fixes as the next release.
+1. [ ] **R031 Release 0.3.1** — PR #4 first-run fixes + U4 message. Done when: release PR, Codex package review (must cover U4), tag,
+   owner approval link sent.
 2. [ ] **R1 Competitor & user-problem research** — two passes done (2026-12-16, 2026-12-22); left: discussions, competitor changes (FiftyOne, TIDE).
 3. [ ] **G6 Weekly metrics** (stars, forks, views, referrers, clones, PyPI downloads, feedback) + **G7 triage**.
 
 ## Done
+- [x] U4 the "no .txt matches" error names a model that detected nothing (INT8), exit code unchanged; Codex review batched into R031 (2026-12-22)
 - [x] C3 INT8 case study: YOLO11n FP32 vs INT8, whole-graph export finds nothing, 54 distinct scores; PR #5, 3 Codex rounds (2026-12-22)
 - [x] U1 first-run UX + listing: bare-command help, demo page links to the repo, CI example, Python classifiers (PR #4); repo homepage and topics set (2026-12-16)
 - [x] R030 0.3.0 released: PyPI install verified, GitHub release with SHA256SUMS from the publishing run (2026-12-16)

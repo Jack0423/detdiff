@@ -3,6 +3,8 @@
 ## [Unreleased]
 - `detdiff` without a command prints the full help with a pointer to `detdiff demo` (still exit code 2).
 - Added Python 3.9–3.13 classifiers; CI now also tests 3.11 and 3.12.
+- YOLO txt input: the error for a directory without prediction files now also names a model that detected nothing (a typical
+  broken INT8 export) as a possible cause. The exit code is still 2.
 - README: GitHub Actions example that keeps the summary and the HTML report when a gate fails.
 
 ## [0.3.0] — 2026-12-15
