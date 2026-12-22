@@ -156,3 +156,12 @@ Acceptance run (local): Ultralytics 8.4.236 yolo11n, 500 COCO images, real `save
 | 1 (a3e56df) | No P0/P1. P2 stale CI summary after an input error; P2 demo wording said one class regressed (two did); P2 demo page title overwritten at runtime; P3 CHANGELOG wording, unlabelled shell | All fixed; the README example writes to `RUNNER_TEMP` and uploads the HTML report |
 | 2 (a95ed46) | No P0/P1/P2. P3 upload action not asserted; P3 README excerpt omitted the second class | Both applied afterwards with a formatting fix (not re-reviewed) |
 Not covered: the README workflow ran locally (steps 2 and 3) and passed actionlint, but not as a live GitHub run.
+
+## C3 — 2026-12-22 — INT8 case study (PR #5), external-docs track plus README and tests on the package track, 3 rounds
+| Round | Findings | Resolution |
+|---|---|---|
+| 1 (65ce4d2) | Package: no P0/P1; P2 README size claim too broad, P2 test could not detect wrong weights. Docs: P1 bootstrap mAP wrong for tied scores of a repeated image; P1 images over HTTP and checkpoint loaded unverified; P2 incomplete reproduction, calibration letterbox, wording | Tied runs repeated as a whole, tested against really duplicated images (interval −1.81..−0.44 → −1.84..−0.46, equal to Codex's own computation); TLS + SHA-256 manifest for all 700 images, checkpoint hash check; wording narrowed |
+| 2 (770a778) | Docs: **P0** the new checkpoint command could overwrite or delete a user's file; P2/P3 metric and research wording, empty intervals | Download only into a newly created directory, nothing deleted; fixed |
+| 3 (bdd0fd8, final) | **No open P0/P1 on either track** | — |
+Codex recomputed all published numbers from the local evidence. The full pipeline was run twice locally with equal results; quantization
+and validation are not run in CI. Kept P3: size buckets in `analyze.py` use boxes rounded to 2 decimals.
