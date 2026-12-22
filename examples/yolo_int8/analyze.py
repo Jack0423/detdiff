@@ -115,7 +115,8 @@ def recall_intervals(result: dict, n: int) -> dict[str, list[float]]:
             s = rng.choices(rows, k=len(rows))
             if total := sum(g for g, _ in s):
                 deltas.append(sum(d for _, d in s) / total)
-        out[name] = ci95(deltas)
+        if deltas:
+            out[name] = ci95(deltas)
     return out
 
 

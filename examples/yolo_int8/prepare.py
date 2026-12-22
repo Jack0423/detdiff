@@ -1,8 +1,9 @@
 """Reproduce the INT8 case study: build the dataset and quantize an exported YOLO11n ONNX model with ONNX Runtime.
 
     pip install -r requirements.txt
-    yolo export model=yolo11n.pt format=onnx
-    python prepare.py --model yolo11n.onnx --out work
+    python prepare.py --model work/yolo11n.onnx --out work
+
+See docs/case-studies/yolo11n-fp32-vs-int8.md for the verified checkpoint download and the FP32 export before this step.
 
 Writes a YOLO dataset (500 evaluation images, box-only labels), names.txt, data.yaml and two INT8 models:
   int8_all.onnx    every operator ONNX Runtime can quantize, including the box/score decoding at the end of the graph

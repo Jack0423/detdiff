@@ -69,19 +69,20 @@ On such a value, `>` and `>=` give different results (detdiff keeps scores ≥ t
 ## Reproduce
 From a checkout of this repository, in a separate Python 3.11 virtual environment (onnxruntime 1.32.0 needs Python ≥ 3.11).
 Ultralytics ([AGPL-3.0 or enterprise license](https://www.ultralytics.com/license)) is used only as an external tool; detdiff
-never imports it. A `.pt` file can execute code when it is loaded, so download the official checkpoint and check its hash first:
+never imports it. A `.pt` file can execute code when it is loaded, so download the official checkpoint and check its hash first. `mkdir` stops the
+chain if `work` already exists, so nothing of yours is overwritten; use another name in that case:
 ```bash
 pip install -r examples/yolo_int8/requirements.txt
-curl -fLO https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt
-echo "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1  yolo11n.pt" | shasum -a 256 -c || rm yolo11n.pt
+mkdir work && curl -fL -o work/yolo11n.pt https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt &&
+  echo "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1  work/yolo11n.pt" | shasum -a 256 -c
 ```
-Continue only if it prints `OK`. The next step downloads 700 COCO images over HTTPS, checks each against a committed SHA-256, and
+Continue only if it prints `work/yolo11n.pt: OK`. The next step downloads 700 COCO images over HTTPS, checks each against a committed SHA-256, and
 writes the labels and both INT8 models. It also prints the output scale of Result 1.
 ```bash
-yolo export model=yolo11n.pt format=onnx
-python examples/yolo_int8/prepare.py --model yolo11n.onnx --out work
+yolo export model=work/yolo11n.pt format=onnx
+python examples/yolo_int8/prepare.py --model work/yolo11n.onnx --out work
 
-yolo val model=yolo11n.onnx        data=work/dataset/data.yaml save_txt=True save_conf=True conf=0.001 batch=1 rect=False device=cpu name=fp32
+yolo val model=work/yolo11n.onnx   data=work/dataset/data.yaml save_txt=True save_conf=True conf=0.001 batch=1 rect=False device=cpu name=fp32
 yolo val model=work/int8_all.onnx  data=work/dataset/data.yaml save_txt=True save_conf=True conf=0.001 batch=1 rect=False device=cpu name=int8_all
 yolo val model=work/int8_head.onnx data=work/dataset/data.yaml save_txt=True save_conf=True conf=0.001 batch=1 rect=False device=cpu name=int8_head
 ```
