@@ -32,9 +32,10 @@ runs differ by one detection out of ~82,600.
 - The aggregate number hides both facts: +0.2 pp mAP looks like "the same" in row 1 although 194 objects changed,
   and it cannot tell you that row 2 changes no decision at all. The per-object diff answers both in one command.
 - Practical rule: compare exports with identical preprocessing first; only then attribute differences to the export.
-  For FP16/INT8 exports the same check applies, but differences are expected and are what detdiff ranks.
+  For FP16/INT8 exports the same check applies, but differences are expected and are what detdiff ranks
+  ([INT8 case study](yolo11n-fp32-vs-int8.md)).
 
 ## Limits
-Evidence from one local run (outputs not committed; reproduce with the guide). One small model, one CPU runtime, 500 images. INT8/TensorRT were not tested here. Ultralytics' weights and exports
+Evidence from one local run (outputs not committed; reproduce with the guide). One small model, one CPU runtime, 500 images. INT8 is covered [separately](yolo11n-fp32-vs-int8.md); TensorRT was not tested. Ultralytics' weights and exports
 are not redistributed by this project (AGPL-3.0 tool used externally); reproduce with the commands in the
 [Ultralytics guide](../guides/ultralytics.md).

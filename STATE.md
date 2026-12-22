@@ -2,17 +2,18 @@
 
 - **Version**: 0.3.0 (YOLO txt input) on PyPI and GitHub; install verified, release assets = PyPI hashes. `main` also has
   unreleased first-run fixes (PR #4, CHANGELOG "Unreleased"): ship them with the next user-visible change. Phase: A2 growth + A3
-  review tracks. `make check` green (228 tests). Repo: https://github.com/Jack0423/detdiff.
+  review tracks. `make check` green (232 tests). Repo: https://github.com/Jack0423/detdiff.
 - **CI**: GitHub Actions green on ubuntu/macOS/windows, py3.9–3.13 (3.11/3.12 on ubuntu only, since 2026-12-16). Live demo: https://jack0423.github.io/detdiff/
-- **Reviews**: T8, REL-1/2 (0.1.0); A2-1 (case-study challenge); PR1 ×3 (no P0/P1, merged); REL020 ×3 → paused; REL020b ×3 → paused (D11); REL020c ×2 (package scope, A3) → no P0/P1; REL030 ×3 (0.3.0, both tracks) → no P0/P1; U1 ×2 (PR #4) → no P0/P1.
+- **Reviews**: T8, REL-1/2 (0.1.0); A2-1 (case-study challenge); PR1 ×3 (no P0/P1, merged); REL020 ×3 → paused; REL020b ×3 → paused (D11); REL020c ×2 (package scope, A3) → no P0/P1; REL030 ×3 (0.3.0, both tracks) → no P0/P1; U1 ×2 (PR #4) → no P0/P1; C3 ×3 (PR #5) → no P0/P1.
 - **Owner**: nothing pending. Optional B3 (own-words launch posts) is never a dependency (A2). PyPI approvals only.
 - **Releases**: docs/RELEASE_CHECKLIST.md "Release procedure"; agent tags, owner approves the `pypi` deployment.
 - **Process now public**: major changes go branch → PR → Codex review → green CI → merge.
 - **Automation**: `visiondiff-autopilot` daily 10:03 (task id keeps the old name); shares `.agent/lock`.
-- **Stars**: 0 (2026-12-16). Views 18 (7 uniq), mostly Actions pages; pypistats 258 downloads/month (likely mirrors/CI).
-- **Next action**: C3 INT8 case study (TASKS.md), then the rest of R1; weekly metrics due 2026-12-22.
+- **Stars**: 0 (2026-12-22). Views 42 (12 uniq), none since 12-17; pypistats 314 downloads/month (mirrors/CI included).
+- **Next action**: U4 "no detections" message (TASKS.md), then a small release with PR #4; rest of R1; weekly metrics due 2026-12-29.
 - **Local note**: the global Ultralytics settings file has a stale `runs_dir` (old project path); set `YOLO_CONFIG_DIR` to a
-  scratch directory before running `yolo`.
+  scratch directory before running `yolo`. `.cache/ultra/bin/yolo` has a stale interpreter path: run `.cache/ultra/bin/python .cache/ultra/bin/yolo`.
+  C3 evidence is in `.cache/int8/` (gitignored). macOS CI runners were short on 2026-12-22 (jobs cancelled after 15 min unstarted): re-run.
 
 ## Run log (one line per run)
 - 2026-12-13 interactive bootstrap session: MVP built and reviewed.
@@ -25,3 +26,4 @@
 - 2026-12-14 interactive: folder rename fixed (.venv, scheduled task); Amendment A3 adopted (D12); REL020c ×2 no P0/P1; owner approved; detdiff 0.2.0 on PyPI, install verified, GitHub release created.
 - 2026-12-15 autopilot: E1 evidence review (D13) → YOLO txt input, PR #3, REL030 ×3, verified on real Ultralytics output; DG1 closed; v0.3.0 tagged, waiting for PyPI approval; metrics; 224 tests.
 - 2026-12-16 autopilot: 0.3.0 verified on PyPI + GitHub release (R030); U1 first-run/listing fixes, PR #4, 2 Codex rounds, merged; repo homepage + 3 topics; R1 first pass → C3; metrics; 228 tests.
+- 2026-12-22 autopilot: C3 INT8 case study + example (PR #5, 3 Codex rounds); R1 second pass; metrics; 232 tests.

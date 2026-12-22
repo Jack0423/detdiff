@@ -74,3 +74,13 @@ were read (first ~9 comments). A small qualitative sample, not a demand estimate
 | [fiftyone#3365](https://github.com/voxel51/fiftyone/issues/3365) (2023) | compare two annotation versions of one dataset | adjacent use case, single request, no action |
 Conclusion: quantization is the first use case our README names, and we have no real INT8 example. Next: C3, an INT8 case study.
 Not searched yet: discussions, issue bodies, FiftyOne/TIDE feature changes.
+
+## R1 second pass (2026-12-22): INT8 exports that detect nothing
+Method: issue search incl. bodies in ultralytics and onnxruntime; threads below read (first ~8 comments). Small sample.
+| Source | What happened | Bearing |
+|---|---|---|
+| [ultralytics#21628](https://github.com/ultralytics/ultralytics/issues/21628) (2025) | full-integer TFLite finds nothing; the user notes output scale 2.648 vs 0.0039 for a working model, cause not named in the comments read | same symptom and nearly the same scale as our `int8_all` (2.60), see the C3 case study |
+| [ultralytics#3443](https://github.com/ultralytics/ultralytics/issues/3443) (2023, 35 comments) | official yolov8n full-integer TFLite gives "no detections" | recurring problem, an indexable answer is useful |
+| [onnxruntime#17410](https://github.com/microsoft/onnxruntime/issues/17410) (2023) | `quantize_static` on YOLOv8 "doesn't infer" when quantized as a whole | same symptom; the user worked with the Vitis AI fork of the ONNX Runtime quantizer, so not exactly the C3 tool |
+| [ultralytics#27751](https://github.com/ultralytics/ultralytics/issues/27751) (2026-12) | user built a paired FP32/INT8 analysis (duplicates per image, 500 COCO images, bootstrap CIs) that led to a merged fix | a paired per-image FP32/INT8 analysis was useful to a maintainer; duplicates are a typed FP in detdiff |
+Conclusion: supports C3 as a searchable answer. We do not post in these threads.
