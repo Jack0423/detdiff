@@ -13,13 +13,14 @@ import sys
 import tempfile
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
+from itertools import groupby
 from pathlib import Path
 
 from detdiff.io import Box, Dataset
 from detdiff.matching import IOU_THRS_COCO, REC_THRS, group, match_image
 from detdiff.yolo import load_names, load_yolo
 
-Side = list  # per class: (GT count per image, per IoU threshold [(image, is TP), ...])
+Side = list  # per class: (GT count per image, per IoU threshold [(image, [is TP, ...]), ...])
 _sides: list[Side] = []
 _ids: list = []
 
@@ -33,7 +34,8 @@ def _load(dataset: Path, baseline: Path, candidate: Path) -> tuple[Dataset, list
 
 
 def _match(ds: Dataset, dets: list[Box]) -> Side:
-    """Match once per class: GT count per image, and per IoU threshold all (image, is TP) sorted by score."""
+    """Match once per class: GT count per image, and per IoU threshold the detections by score, as
+    runs of equal score within one image."""
     gt_g, dt_g = group(ds.annotations), group(dets)
     out = []
     for cat in ds.categories:
@@ -43,13 +45,17 @@ def _match(ds: Dataset, dets: list[Box]) -> Side:
         for thr in IOU_THRS_COCO:
             pairs = ((i, m) for i in imgs for m in match_image(gt_g.get((i, cat), []), dt_g[(i, cat)], thr))
             ms = [(m.det.score, i, m.kind == "tp") for i, m in pairs]
-            ranked.append([(i, tp) for _, i, tp in sorted(ms, key=lambda m: -m[0])])
+            runs = groupby(sorted(ms, key=lambda m: -m[0]), key=lambda m: m[:2])
+            ranked.append([(i, [tp for _, _, tp in run]) for (_, i), run in runs])
         out.append((npos, ranked))
     return out
 
 
 def weighted_map(side: Side, weight: dict) -> float:
-    """COCO mAP@50:95 where image i counts weight[i] times (matching within an image does not depend on the sample)."""
+    """COCO mAP@50:95 where image i counts weight[i] times (matching within an image does not depend on the sample).
+
+    Same result as really duplicating the images, with the copies of an image next to each other in the image order: COCO
+    sorts stably, so each copy keeps the order of its equal-score detections (common for INT8 scores)."""
     vals = []
     for npos_by_img, ranked in side:
         npos = sum(n * weight.get(i, 0) for i, n in npos_by_img.items())
@@ -58,12 +64,13 @@ def weighted_map(side: Side, weight: dict) -> float:
         for dets in ranked:
             tp = n = 0
             curve = []  # (recall, precision) after each TP; precision only drops in between
-            for i, is_tp in dets:
-                w = weight.get(i, 0)
-                n += w
-                if is_tp and w:
-                    tp += w
-                    curve.append((tp / npos, tp / n))
+            for i, run in dets:
+                for _ in range(weight.get(i, 0)):
+                    for is_tp in run:
+                        n += 1
+                        if is_tp:
+                            tp += 1
+                            curve.append((tp / npos, tp / n))
             best, total, k = 0.0, 0.0, len(curve) - 1
             for r in reversed(REC_THRS):  # interpolated precision: the best at any recall >= r
                 while k >= 0 and curve[k][0] >= r:
@@ -91,7 +98,7 @@ def ci95(xs: list[float]) -> list[float]:
 
 
 def recall_intervals(result: dict, n: int) -> dict[str, list[float]]:
-    """Paired image-level bootstrap of the recall change in percentage points, overall and by object size."""
+    """Paired image-level bootstrap of the recall change in percentage points, overall and by box area."""
     limits = {b["bucket"]: (b["min_area"], b["max_area"] or float("inf")) for b in result["sizes"]}
     limits["overall"] = (0.0, float("inf"))
     out = {}
@@ -120,6 +127,8 @@ def main() -> None:
     ap.add_argument("--resamples-recall", type=int, default=2000)
     ap.add_argument("--jobs", type=int, default=4)
     a = ap.parse_args()
+    if min(a.resamples_ap, a.resamples_recall, a.jobs) < 1:
+        ap.error("--resamples-ap, --resamples-recall and --jobs must be positive")
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "result.json"
         cmd = [sys.executable, "-m", "detdiff", "compare", "--gt", a.dataset / "labels" / "val"]
@@ -137,8 +146,8 @@ def main() -> None:
         if abs(weighted_map(_match(ds, boxes), dict.fromkeys(ds.images, 1)) - result["overall"][key]) > 1e-9:
             raise SystemExit(f"{name}: mAP does not match detdiff")
         kept = [b.score for b in boxes if b.score >= result["settings"]["conf"]]
-        top, count = Counter(kept).most_common(1)[0]
-        scores[name] = {"detections": len(kept), "distinct_scores": len(set(kept)), "most_common": [top, count]}
+        top = Counter(kept).most_common(1)  # [(score, count)], empty without detections
+        scores[name] = {"detections": len(kept), "distinct_scores": len(set(kept)), "most_common": top}
     summary = {
         "ci95_pp": {"map50_95": ci95(ap_deltas), "recall": recall_intervals(result, a.resamples_recall)},
         "scores_at_operating_point": scores,

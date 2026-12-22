@@ -44,7 +44,8 @@ and dedicated to the public domain (CC0); predictions are simulated, not from a 
   or *both missed*; every false positive as *new*, *removed* or *persisting*, and typed (duplicate, class confusion,
   localization, background). Images are ranked by how much they regressed.
 - **Where it broke.** Recall and FP changes are split by COCO object size (small < 32², medium < 96², large),
-  overall and per class — e.g. [INT8 cost one YOLO11n export](https://github.com/Jack0423/detdiff/blob/main/docs/case-studies/yolo11n-fp32-vs-int8.md) medium and large objects, not small ones.
+  overall and per class. Example: in [one YOLO11n INT8 export](https://github.com/Jack0423/detdiff/blob/main/docs/case-studies/yolo11n-fp32-vs-int8.md),
+  recall fell for medium and large objects but rose for small ones (score ≥ 0.25).
 - **CI-ready.** Thresholds such as `--max-class-recall-drop 0.05` return exit code `1` when crossed.
 - **One file to share.** A self-contained, offline HTML report (no CDN, no server) plus a JSON file for scripts.
 - **Zero dependencies, any framework.** Pure Python ≥ 3.9. Works on prediction files, so it never loads or runs

@@ -11,6 +11,7 @@ fake testimonials, unsolicited DMs, spam. Only post on authorized accounts and f
 | 2026-12-14 | 0 | 0 | 0 (0) | 0 (0) | 0 | pypistats: 84 downloads (day = week = month; first data, likely mostly mirrors/bots — not user evidence); no referrers |
 | 2026-12-15 | 0 | 0 | 18 (7) | 290 (47) | 0 | all on 2026-12-13, when CI ran often (clones are mostly CI); 13 of the 18 views are Actions pages, 5 (4 uniq) the repo page; only referrer github.com 2 (1); pypistats day 100, month 184. Still "not seen": no evidence about value |
 | 2026-12-16 | 0 | 0 | 18 (7) | 290 (47) | 0 | traffic API shows no change since 2026-12-15; referrer github.com 2 (1); pypistats day 74, week = month 258 (mirrors/CI included). Still "not seen" |
+| 2026-12-22 | 0 | 0 | 42 (12) | 781 (196) | 0 | page views (42) and clones stop with our own work: views on 12-13 to 12-16 only, 0 on 12-17 to 12-20; clones fell from 129 on 12-16 to 0-7 a day once CI was idle, so clones are mostly CI. Repo page 12 views (5 uniq), other listed paths are Actions pages; only referrer github.com 6 (2), no search engine. pypistats day 3, week 130, month 314: downloads also fall when we do not release. Still "not seen"; no evidence about value |
 
 ## Experiments
 | # | Hypothesis | Action | Measure | Status |
@@ -23,7 +24,7 @@ fake testimonials, unsolicited DMs, spam. Only post on authorized accounts and f
 | G4 | Exporter walkthroughs bring Ultralytics/torchvision users | C1 torchvision case study, C2 verified Ultralytics guide | referrers to docs pages | in progress (A2) |
 | G10 | Accepting YOLO txt directly removes the conversion step that blocks Ultralytics users | 0.3.0 YOLO txt input, guide Option B (D13) | feedback issues mentioning YOLO txt, views of the guide page | running since 2026-12-15 (0.3.0) |
 | G11 | Visitors to the demo page had no way to reach the project, and the repo had no homepage link | 2026-12-16: demo page banner + search description, repo homepage, topics yolo/onnx/quantization | referrer jack0423.github.io, repo unique views (conversion itself is not measurable) | running |
-| G9 | Real-model comparison case studies are indexable and get linked | C1 published as docs page + README link | views of the page, search referrers | in progress (A2) |
+| G9 | Real-model comparison case studies are indexable and get linked | C1, C2, C3 (INT8, 2026-12-22; answers "INT8 model detects nothing", a publicly reported problem) published as docs pages + README links | views of the page, search referrers | in progress (A2) |
 
 ### Interpreting low feedback (corrected per Amendment A2 §3/§4)
 Low stars/feedback alone cannot tell "not seen" from "seen but not valuable". The funnel separates them:

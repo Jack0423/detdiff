@@ -1,3 +1,4 @@
+# Tested with Python 3.11 (onnxruntime 1.32.0 needs Python >= 3.11)
 ultralytics==8.4.236
 torch==2.11.0
 onnx==1.23.2
@@ -5,4 +6,4 @@ onnxslim==0.1.99
 onnxruntime==1.32.0
 numpy
 pillow
-detdiff>=0.3
+detdiff==0.3.0

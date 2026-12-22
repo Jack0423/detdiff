@@ -15,3 +15,6 @@ htmlcov/
 .DS_Store
 /.cache/
 /detdiff_report.html
+/runs/
+/work/
+/yolo11n.*
