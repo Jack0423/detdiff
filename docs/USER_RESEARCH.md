@@ -84,3 +84,15 @@ Method: issue search incl. bodies in ultralytics and onnxruntime; threads below 
 | [onnxruntime#17410](https://github.com/microsoft/onnxruntime/issues/17410) (2023) | `quantize_static` on YOLOv8 "doesn't infer" when quantized as a whole | same symptom; the user worked with the Vitis AI fork of the ONNX Runtime quantizer, so not exactly the C3 tool |
 | [ultralytics#27751](https://github.com/ultralytics/ultralytics/issues/27751) (2026-12) | user built a paired FP32/INT8 analysis (duplicates per image, 500 COCO images, bootstrap CIs) that led to a merged fix | a paired per-image FP32/INT8 analysis was useful to a maintainer; duplicates are a typed FP in detdiff |
 Conclusion: supports C3 as a searchable answer. We do not post in these threads.
+
+## R1 third pass (2026-12-29): discussions and competitor changes
+Method: keyword search in GitHub Discussions of ultralytics, fiftyone and supervision; TIDE's newest issues; threads below read. Small sample.
+| Source | What happened | Bearing |
+|---|---|---|
+| [tide#49](https://github.com/dbolya/tide/issues/49), [#51](https://github.com/dbolya/tide/issues/51), [#52](https://github.com/dbolya/tide/issues/52) (2023, open) | TIDE's COCO loader reads `segmentation`, so ground truth with boxes only fails; users patch the package | detdiff accepts it (checked with 0.3.1: no `segmentation`, `area` or `iscrowd`); not stated in our README → U5 |
+| [tide#55](https://github.com/dbolya/tide/issues/55) (2024, open) | YOLO user's AP is not calculated; no cause given in the thread | same audience, cause unknown |
+| [ultralytics discussion #23042](https://github.com/orgs/ultralytics/discussions/23042) (2025-12) | same weights, different boxes and scores in `val` and `predict`; a reply traces it to `rect=True` padding | matches our ONNX case study (preprocessing, not weights); supports `rect=False` in our commands |
+| Searches: "compare models" (fiftyone, supervision), "int8 accuracy drop" (ultralytics) | no on-topic discussion found | no new demand evidence |
+
+Competitors: TIDE has had no push since 2023-03-31. FiftyOne is active (1.22.1, 2026-09-29); its GitHub release pages only link to external
+notes, which were not read, so changes to its model comparison are not checked.
