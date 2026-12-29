@@ -89,3 +89,10 @@ JPEG/PNG only, mirrored paths for GT, error when a directory matches nothing, co
 paired acceptance run. Partly accepted: zero-size *predictions* are allowed (clipping can produce them and the JSON route
 accepts them); EXIF rotation is supported rather than rejected (phone photos are common, Ultralytics applies it);
 no opt-in for a model with no detections at all (exit 2 is the safe result in CI).
+
+## D14 — 2026-12-29 — Active development stopped; maintenance only (owner)
+The owner asked to stop the automated work after the 2026-12-29 run and move on to another project. Evidence at that point: 0 stars,
+0 issues, 4 unique visitors in 14 days, no confirmed outside user; the tool does what it was built for, but demand is unproven.
+- The scheduled task `visiondiff-autopilot` is disabled. Do not re-enable it, or start new features, research or growth work, unless the owner asks.
+- Still in scope when the owner opens a session: finishing 0.3.1, reproduced bugs, security issues. All review, licensing and safety rules stay.
+- The repository, PyPI package and demo stay available. Paused tasks are kept in TASKS.md.

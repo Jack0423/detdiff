@@ -1,5 +1,7 @@
 # STATE (minimal resume state — keep short)
 
+**MAINTENANCE ONLY since 2026-12-29 (D14): schedule disabled; no new features, research or growth work unless the owner asks.**
+
 - **Version**: 0.3.1 merged and tagged (PR #7, v0.3.1), **not published**: the Release run's macOS/py3.9 job got no runner twice (GitHub capacity, no test failure), so build and
   publish were skipped; attempt 3 queued 2026-12-29 16:15. PyPI still has 0.3.0. Phase: A2 growth + A3
   review tracks. `make check` green (234 tests). Repo: https://github.com/Jack0423/detdiff.
@@ -8,11 +10,10 @@
 - **Owner**: once its CI passes, approve the `pypi` deployment of the v0.3.1 Release run: https://github.com/Jack0423/detdiff/actions/runs/52474922944. Optional B3 (own-words launch posts) is never a dependency (A2). PyPI approvals only.
 - **Releases**: docs/RELEASE_CHECKLIST.md "Release procedure"; agent tags, owner approves the `pypi` deployment.
 - **Process now public**: major changes go branch → PR → Codex review → green CI → merge.
-- **Automation**: `visiondiff-autopilot` daily 10:03 (task id keeps the old name); shares `.agent/lock`.
+- **Automation**: `visiondiff-autopilot` is disabled (D14; last schedule: Tuesdays 11:03).
 - **Stars**: 0 (2026-12-29). Views 18 (4 uniq) in 14 days, one since 12-17; pypistats 346 downloads/month (mirrors/CI included).
-- **Next action**: R031b: check that run; if the macOS job was cancelled again, `gh run rerun 52474922944 --failed` (never drop the job from the
-  gate); after the owner's approval: install check, GitHub release from the publishing run. Then a visibility experiment (G12);
-  weekly metrics due 2027-01-05.
+- **Next action**: only R031b: if the macOS job was cancelled again, `gh run rerun 52474922944 --failed` (never drop the job from the
+  gate); after the owner's approval: install check, GitHub release from the publishing run. Nothing else is planned.
 - **Local note**: the global Ultralytics settings file has a stale `runs_dir` (old project path); set `YOLO_CONFIG_DIR` to a
   scratch directory before running `yolo`. `.cache/ultra/bin/yolo` has a stale interpreter path: run `.cache/ultra/bin/python .cache/ultra/bin/yolo`.
   C3 evidence is in `.cache/int8/` (gitignored). macOS CI runners are often short (2026-12-22, 2026-12-29: 10+ min queued): cancel superseded runs, re-run if cancelled.
@@ -30,3 +31,4 @@
 - 2026-12-16 autopilot: 0.3.0 verified on PyPI + GitHub release (R030); U1 first-run/listing fixes, PR #4, 2 Codex rounds, merged; repo homepage + 3 topics; R1 first pass → C3; metrics; 228 tests.
 - 2026-12-22 autopilot: C3 INT8 case study + example (PR #5, 3 Codex rounds); U4 no-detections message; R1 second pass; metrics; 232 tests.
 - 2026-12-29 autopilot: 0.3.1 reviewed (REL031 ×2), merged (PR #7) and tagged; Release run blocked by missing macOS runners; U5 box-only COCO GT documented; R1 third pass; metrics; 234 tests.
+- 2026-12-29 interactive: maintenance only (D14), schedule disabled, remaining tasks paused.

@@ -3,9 +3,11 @@
 ## Optional owner actions (never a dependency, Amendment A2)
 - B3 Show HN / Reddit posts in the owner's own words — welcome but not required; growth must not depend on it.
 
-## Ready — Amendment A2/A3 priorities (highest first)
+## Ready — maintenance only since 2026-12-29 (D14)
 1. [ ] **R031b Finish 0.3.1** — Release run 52474922944 needs its macOS/py3.9 job (no runner so far), then the owner's PyPI approval. Done when: clean `pip install detdiff==0.3.1` + demo verified, GitHub
    release with SHA256SUMS from the publishing run's `dist` artifact.
+
+## Paused (D14) — only if the owner resumes the project
 2. [ ] **G12 Visibility experiment** — four checks show almost no visitors and no search referrer. Pick one indexable step within our own repo
    and Pages (e.g. case studies as Pages HTML with a sitemap), challenge it with Codex first. Done when: live, with a measure and a check date.
 3. [ ] **R1 Competitor & user-problem research** — three passes done; left: FiftyOne's external release notes (model comparison changes).

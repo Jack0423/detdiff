@@ -39,6 +39,7 @@ node ~/.claude/plugins/cache/openai-codex/codex/*/scripts/codex-companion.mjs re
 ```
 
 ## Current phase (Amendment A2 — supersedes A1's freeze)
+- **Maintenance only since 2026-12-29 (`docs/DECISIONS.md` D14).** The growth items below are paused until the owner resumes them.
 - v0.1.0 is on GitHub and PyPI. Freeze lifted, but every new feature needs a concrete use case or demand evidence
   (competitor issues and public discussions count). No features for their own sake.
 - Priority: real-model reproducible case study → verify Ultralytics guide → evaluate YOLO txt / exporters /

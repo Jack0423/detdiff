@@ -1,6 +1,7 @@
 # Automation (single scheduler: Claude Code desktop scheduled task)
 
 ## Mechanism
+- **Disabled since 2026-12-29 (D14).** The setup below describes how it worked.
 - One local scheduled task in the Claude desktop app, id `visiondiff-autopilot`, daily at 10:00 local time.
 - It runs only while the app is open and the computer is awake; a missed run executes at next launch
   (runs >7 days late are skipped). **This is not a fully unattended server** — if the machine is off, nothing runs.
