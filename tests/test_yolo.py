@@ -174,7 +174,8 @@ def test_directory_without_matches_is_an_error(tmp_path, capsys, folder, label):
     with pytest.raises(InputError, match=f"no {label} .txt file.*wrong directory, or the model detected nothing"):
         load(root)
     assert cli(root) == 2
-    assert f"no {label} .txt file" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert f"no {label} .txt file" in err and "detected nothing" in err
     for f in (root / "gt").rglob("*.txt"):
         f.unlink()
     with pytest.raises(InputError, match=r"no ground.truth .txt file.*\(wrong or empty directory\?\)"):
