@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.1] — 2026-12-29
 - `detdiff` without a command prints the full help with a pointer to `detdiff demo` (still exit code 2).
 - Added Python 3.9–3.13 classifiers; CI now also tests 3.11 and 3.12.
 - YOLO txt input: the error for a directory without prediction files now also names a model that detected nothing (a typical
