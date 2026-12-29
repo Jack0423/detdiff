@@ -167,13 +167,15 @@ def test_ambiguous_input_is_an_error(tmp_path, files, match):
         load(make(tmp_path, {**BASE, **files}))
 
 
-def test_directory_without_matches_is_an_error(tmp_path, capsys):
+@pytest.mark.parametrize(("folder", "label"), [("base", "baseline"), ("cand", "candidate")])
+def test_directory_without_matches_is_an_error(tmp_path, capsys, folder, label):
     root = make(tmp_path, BASE)
-    (root / "cand" / "a.txt").unlink()
-    with pytest.raises(InputError, match="no candidate .txt file.*wrong directory, or the model detected nothing"):
+    (root / folder / "a.txt").unlink()
+    with pytest.raises(InputError, match=f"no {label} .txt file.*wrong directory, or the model detected nothing"):
         load(root)
     assert cli(root) == 2
-    assert "detected nothing" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert f"no {label} .txt file" in err and "detected nothing" in err
     for f in (root / "gt").rglob("*.txt"):
         f.unlink()
     with pytest.raises(InputError, match=r"no ground.truth .txt file.*\(wrong or empty directory\?\)"):

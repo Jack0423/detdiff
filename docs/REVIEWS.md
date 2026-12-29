@@ -165,3 +165,11 @@ Not covered: the README workflow ran locally (steps 2 and 3) and passed actionli
 | 3 (bdd0fd8, final) | **No open P0/P1 on either track** | — |
 Codex recomputed all published numbers from the local evidence. The full pipeline was run twice locally with equal results; quantization
 and validation are not run in CI. Kept P3: size buckets in `analyze.py` use boxes rounded to 2 decimals.
+
+## REL031 — 2026-12-29 — 0.3.1 pre-release review (PR #7), package track, 2 rounds; first review of U4 (PR #6)
+| Round | Findings | Resolution |
+|---|---|---|
+| 1 (4028ec4) | No P0/P1. P2 README did not say that a directory without any matching txt file is an error; P3 INT8 export wording too general, baseline side of the new message untested, builder's user name in the local sdist's tar headers | First three fixed; sdist kept as is, published files are built in CI. README also states that COCO ground truth needs only boxes, with a test |
+| 2 (bc3c6bd) | **No P0/P1/P2.** P3 the CLI test no longer checked the hint text | Applied afterwards (test only, not re-reviewed) |
+Codex inspected the built wheel and sdist but did not run the test suite; tests ran locally and in CI. Locally, wheel and sdist were installed
+in clean venvs (Python 3.11): demo, README compare command (exit 1 on a failed gate) and the three empty-directory cases behaved as documented.

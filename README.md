@@ -116,6 +116,7 @@ compare the **old** files. Use the directory each run prints as "Results saved t
 
 **COCO JSON**
 - `--gt`: standard [COCO detection annotations](https://cocodataset.org/#format-data) (`images`, `annotations`, `categories`).
+  Boxes are enough: `segmentation`, `area` and `iscrowd` are optional.
 - `--baseline` / `--candidate`: standard COCO **results** files, the format `pycocotools` `loadRes` accepts:
   `[{"image_id": 1, "category_id": 3, "bbox": [x, y, width, height], "score": 0.91}, ...]`.
   Image and category ids must match the ground truth.
@@ -127,7 +128,8 @@ compare the **old** files. Use the directory each run prints as "Results saved t
   normalised to 0–1. Both models must use the same class order as the labels; detdiff cannot see a permutation in the files.
 - `--names classes.txt` (optional): one class name per line, in class-index order.
 - An image without a `.txt` file counts as "no objects" / "no detections" and is reported in a warning. detdiff cannot
-  tell an interrupted export from a model that found nothing, so check that count.
+  tell an interrupted export from a model that found nothing, so check that count. If no file at all matches an image,
+  that is an error (exit 2).
 - Sub-directories and directory links are followed; images outside `--images` (via links) are evaluated but not drawn.
 - JPEG and PNG images only. Other ambiguous input (missing confidences, polygons, files without an image) is an error.
 
