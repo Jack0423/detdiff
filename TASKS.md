@@ -4,12 +4,16 @@
 - B3 Show HN / Reddit posts in the owner's own words — welcome but not required; growth must not depend on it.
 
 ## Ready — Amendment A2/A3 priorities (highest first)
-1. [ ] **R031 Release 0.3.1** — PR #4 first-run fixes + U4 message. Done when: release PR, Codex package review (must cover U4), tag,
-   owner approval link sent.
-2. [ ] **R1 Competitor & user-problem research** — two passes done (2026-12-16, 2026-12-22); left: discussions, competitor changes (FiftyOne, TIDE).
-3. [ ] **G6 Weekly metrics** (stars, forks, views, referrers, clones, PyPI downloads, feedback) + **G7 triage**.
+1. [ ] **R031b Finish 0.3.1** — blocked on the owner's PyPI approval. Done when: clean `pip install detdiff==0.3.1` + demo verified, GitHub
+   release with SHA256SUMS from the publishing run's `dist` artifact.
+2. [ ] **G12 Visibility experiment** — four checks show almost no visitors and no search referrer. Pick one indexable step within our own repo
+   and Pages (e.g. case studies as Pages HTML with a sitemap), challenge it with Codex first. Done when: live, with a measure and a check date.
+3. [ ] **R1 Competitor & user-problem research** — three passes done; left: FiftyOne's external release notes (model comparison changes).
+4. [ ] **G6 Weekly metrics** (stars, forks, views, referrers, clones, PyPI downloads, feedback) + **G7 triage**. Next: 2027-01-05.
 
 ## Done
+- [x] R031 0.3.1 release PR #7: Codex REL031 ×2 (covers U4), no P0/P1; tagged v0.3.1 (2026-12-29)
+- [x] U5 README states that COCO ground truth needs only boxes, tested; evidence: TIDE issues #49, #51, #52 (2026-12-29)
 - [x] U4 the "no .txt matches" error names a model that detected nothing (INT8), exit code unchanged; Codex review batched into R031 (2026-12-22)
 - [x] C3 INT8 case study: YOLO11n FP32 vs INT8, whole-graph export finds nothing, 54 distinct scores; PR #5, 3 Codex rounds (2026-12-22)
 - [x] U1 first-run UX + listing: bare-command help, demo page links to the repo, CI example, Python classifiers (PR #4); repo homepage and topics set (2026-12-16)
