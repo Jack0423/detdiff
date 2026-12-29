@@ -204,7 +204,7 @@ def _label_files(root: Path, images: dict[str, PurePosixPath], label: str, flat_
         hint = "wrong or empty directory?"
         if flat_ok:  # predictions: exporters such as Ultralytics write no file for an image without detections
             hint = (
-                "wrong directory, or the model detected nothing at all; a broken INT8 export does that: "
+                "wrong directory, or the model detected nothing at all; a broken INT8 export can cause that: "
                 "https://github.com/Jack0423/detdiff/blob/main/docs/case-studies/yolo11n-fp32-vs-int8.md"
             )
         raise InputError(f"{root}: no {label} .txt file matches an image in --images ({hint})")

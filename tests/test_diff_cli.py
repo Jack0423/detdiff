@@ -424,6 +424,12 @@ def test_gt_area_field_is_kept_from_file(tmp_path):
     assert g.size_area == 50 and g.area == 10000
 
 
+def test_gt_with_boxes_only_is_enough(tmp_path):
+    ann = {"image_id": 1, "category_id": 1, "bbox": [0, 0, 10, 10]}  # no segmentation, area or iscrowd (README)
+    (g,) = load_ground_truth(write(tmp_path, "gt.json", {**GT, "annotations": [ann]})).annotations
+    assert (g.size_area, g.iscrowd, g.ignore) == (100, False, False)
+
+
 def test_markdown_escapes_user_text():
     from detdiff.markdown import esc
 
